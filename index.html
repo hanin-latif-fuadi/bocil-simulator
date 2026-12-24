@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Bocil Simulator 3D — Desa Nostalgia</title>
+  <meta name="theme-color" content="#5a3921" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+  <div id="worldLabels"></div>
+
+  <!-- Title Screen -->
+  <div id="titleScreen" class="overlay">
+    <div class="title-card">
+      <div class="badge-3d">3D Diorama • Prototipe v0.2</div>
+      <h1>Bocil Simulator</h1>
+      <p class="title-sub">
+        Jelajahi desa 2.5D/3D bernuansa <b>Harvest Moon</b> &amp; <b>Warung Life Simulator</b>! Ikut jadwal asli bocil dari pagi sampai malam, lengkap dengan lampu jalan hangat menyala saat magrib.
+      </p>
+      <div class="chip-row">
+        <span class="chip">🏡 Objek 3D &amp; Bayangan Asli</span>
+        <span class="chip">🌅 Siang → Malam + Lampu Jalan</span>
+        <span class="chip">🌊 Sungai s/d 15:00</span>
+        <span class="chip">🎮 Rental PS s/d 17:00</span>
+      </div>
+      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+        <button class="btn-primary" id="startBtn">Main Sekarang ▶</button>
+        <button class="btn-secondary" id="resetSaveBtn" style="display:none;">Reset Hari</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="hud-panel">
+        <span class="clock-icon" id="phaseIcon">🌤️</span>
+        <div>
+          <div class="clock-time" id="clockText">06:15</div>
+          <div class="clock-date" id="dateText">Hari 1 · Senin</div>
+        </div>
+        <span class="phase-pill" id="phasePill">Pagi</span>
+        <div class="speed-group">
+          <button class="speed-btn" data-speed="0">⏸</button>
+          <button class="speed-btn active" data-speed="1">1×</button>
+          <button class="speed-btn" data-speed="3">3×</button>
+          <button class="speed-btn" data-speed="10">10×</button>
+        </div>
+      </div>
+
+      <div class="hud-panel">
+        <div class="stat-meter"><span>⚡</span><div class="bar-track"><div class="bar-fill bar-energy" id="energyBar" style="width:92%"></div></div></div>
+        <div class="stat-meter"><span>😊</span><div class="bar-track"><div class="bar-fill bar-mood" id="moodBar" style="width:84%"></div></div></div>
+        <div class="money-pill" id="moneyText">Rp5.000</div>
+      </div>
+
+      <div class="top-actions">
+        <button class="icon-btn" id="schedToggleBtn">📅 Jadwal</button>
+        <button class="icon-btn" id="bagBtn">🎒 Tas</button>
+        <button class="icon-btn" id="soundBtn">🔊</button>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="joystick-wrap" id="joystick">
+        <div class="joystick-knob" id="joyKnob"></div>
+      </div>
+
+      <div class="bottom-right">
+        <div class="zoom-stack">
+          <button class="zoom-btn" id="zoomInBtn" title="Perdekat">+</button>
+          <button class="zoom-btn" id="zoomOutBtn" title="Perjauh">−</button>
+        </div>
+        <button id="actionBtn" class="inactive">
+          <span id="actionLabel">Dekati Lokasi</span>
+          <span class="action-sub" id="actionSub">Ketuk label / tanah</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Schedule Drawer -->
+  <div id="scheduleBox" class="collapsed">
+    <div class="sched-title">
+      <span>📅 Jadwal Desa</span>
+      <span style="font-size:10px; color:#7c5130;">Ketuk = jalan</span>
+    </div>
+    <div id="scheduleList"></div>
+  </div>
+
+  <div id="curfewBanner">🏠 Sudah jam 17:00! Waktunya pulang!</div>
+  <div id="toast"></div>
+
+  <!-- Modal -->
+  <div id="modalOverlay" class="overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modalTitle">Judul</h2>
+        <span class="modal-tag" id="modalTag">BUKA</span>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="choice-list" id="modalChoices"></div>
+      <div style="display:flex; justify-content:flex-end; margin-top:10px;">
+        <button class="btn-secondary" id="modalCloseBtn">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
