@@ -21,11 +21,11 @@ var _elapsed: float = 0.0
 var _speed_mul: float = 1.0
 var _hud_timer: float = 0.0
 
-# Camera rig
+# Camera rig (diagonal isometric diorama matching reference vibe)
 var _chase_mode: bool = false
-var _cam_yaw: float = 0.36
-var _cam_zoom: float = 1.0
-var _cam_focus: Vector3 = Vector3(-12.0, 2.0, -4.0)
+var _cam_yaw: float = 0.68
+var _cam_zoom: float = 1.05
+var _cam_focus: Vector3 = Vector3(-12.0, 2.0, -8.0)
 
 # Player navigation
 var _player_pos: Vector3 = Vector3(-18.0, 2.0, -6.5)
@@ -95,7 +95,7 @@ func _ready() -> void:
 
 	# 7. Camera
 	_camera = Camera3D.new()
-	_camera.fov = 42.0
+	_camera.fov = 34.0
 	_camera.near = 0.4
 	_camera.far = 360.0
 	add_child(_camera)
@@ -503,7 +503,7 @@ func _process(dt: float) -> void:
 	var target_focus: Vector3 = _player_pos + Vector3(0.0, 1.8, 0.0) if _started else Vector3(-6.0 + sin(_elapsed * 0.14) * 14.0, 3.0, -4.0 + cos(_elapsed * 0.1) * 10.0)
 	_cam_focus = _cam_focus.lerp(target_focus, minf(1.0, dt * 5.5))
 
-	var dist: float = (18.0 if _chase_mode else 42.0) * _cam_zoom
+	var dist: float = (18.0 if _chase_mode else 48.0) * _cam_zoom
 	var pitch_h: float = dist * (0.46 if _chase_mode else 0.62)
 	var cam_pos := Vector3(
 		_cam_focus.x + sin(_cam_yaw) * dist,

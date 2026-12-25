@@ -82,10 +82,17 @@ static func build_all(parent: Node3D, mats: Dictionary) -> Dictionary:
 
 	_build_gapura_alas(root, ctx)
 
+	# Micro-storytelling village yard props matching reference photo
+	_build_kandang_ayam(root, -29.0, -19.2, ctx)
+	_build_kandang_kambing(root, -15.5, -21.2, ctx)
+	_build_depot_galon(root, -14.8, -10.8, ctx)
+	_build_lapak_jalan(root, -3.2, -7.2, ctx)
+	_build_batu_pijakan_dan_sepeda(root, ctx)
+
 	for i in range(TerrainData.NEIGHBOR_HOUSES.size()):
 		var nh: Dictionary = TerrainData.NEIGHBOR_HOUSES[i]
 		var nh_y: float = TerrainData.get_pad_height("nh_%d" % i)
-		_build_neighbor_house(root, float(nh.x), nh_y, float(nh.z), float(nh.rot), str(nh.style), ctx)
+		_build_neighbor_house(root, float(nh.x), nh_y, float(nh.z), float(nh.rot), str(nh.style), ctx, i)
 
 	var update_garden_cb := func(garden_dict: Dictionary) -> void:
 		_apply_garden_state(garden_slots, garden_dict, m)
@@ -125,9 +132,13 @@ static func _prepare_materials(mats: Dictionary) -> Dictionary:
 	var base_dome := _get_mat(mats, "mushola_dome", Color(0.14, 0.48, 0.35), 0.30, 0.22)
 	var base_iron := _get_mat(mats, "wrought_iron", Color(0.16, 0.17, 0.19), 0.46, 0.82)
 	var base_soil := _get_mat(mats, "soil_tilled", Color(0.26, 0.17, 0.10), 0.96)
+	var base_roof_blue := _get_mat(mats, "roof_blue", Color(0.18, 0.56, 0.88), 0.56, 0.12)
+	var base_roof_green := _get_mat(mats, "roof_green", Color(0.15, 0.52, 0.30), 0.58, 0.08)
+	var base_woven_bamboo := _get_mat(mats, "woven_bamboo", Color(0.68, 0.52, 0.28), 0.84)
+	var base_thatched := _get_mat(mats, "thatched_roof", Color(0.58, 0.45, 0.24), 0.94)
 
-	out["grass"] = _get_mat(mats, "grass", Color(0.22, 0.46, 0.18), 0.92)
-	out["dirt_road"] = _get_mat(mats, "dirt_road", Color(0.71, 0.58, 0.41), 0.94)
+	out["grass"] = _get_mat(mats, "grass", Color(0.24, 0.48, 0.19), 0.92)
+	out["dirt_road"] = _get_mat(mats, "dirt_road", Color(0.84, 0.63, 0.42), 0.92)
 	out["pitch_soccer"] = _get_mat(mats, "pitch_soccer", Color(0.20, 0.48, 0.18), 0.90)
 	out["ps_sign"] = _get_mat(mats, "ps_sign", Color(0.12, 0.35, 0.88), 0.42)
 	out["school_sign"] = _get_mat(mats, "school_sign", Color(0.15, 0.38, 0.22), 0.52)
@@ -137,15 +148,23 @@ static func _prepare_materials(mats: Dictionary) -> Dictionary:
 
 	# Keep custom-UV roof, well cylinder, dome, and bamboo untouched for clean wrapping
 	out["roof_genteng"] = base_roof
+	out["roof_blue"] = base_roof_blue
+	out["roof_green"] = base_roof_green
+	out["thatched_roof"] = base_thatched
 	out["brick_well"] = base_brick
 	out["mushola_dome"] = base_dome
 	out["bamboo"] = base_bamboo
 
 	# Triplanar PBR variants so walls, trims, pillars, decks, and -3.5m foundations never stretch!
 	out["roof_canopy"] = _triplanar_variant(base_roof, Vector3(0.45, 0.45, 0.45))
+	out["roof_blue_canopy"] = _triplanar_variant(base_roof_blue, Vector3(0.45, 0.45, 0.45))
+	out["roof_green_canopy"] = _triplanar_variant(base_roof_green, Vector3(0.45, 0.45, 0.45))
+	out["woven_bamboo"] = _triplanar_variant(base_woven_bamboo, Vector3(0.68, 0.68, 0.68))
+	out["thatched_canopy"] = _triplanar_variant(base_thatched, Vector3(0.55, 0.55, 0.55))
 	out["plaster_wall"] = _triplanar_variant(base_plaster, Vector3(0.34, 0.34, 0.34))
 	out["brick_wall"] = _triplanar_variant(base_brick, Vector3(0.42, 0.42, 0.42))
 	out["stone_foundation"] = _triplanar_variant(base_stone, Vector3(0.44, 0.44, 0.44))
+	out["step_stone"] = _tint_triplanar_variant(base_stone, Color(1.42, 1.34, 1.18), Vector3(0.85, 0.85, 0.85), 0.88)
 	out["wood_plank"] = _triplanar_variant(base_wood, Vector3(0.55, 0.55, 0.55))
 	out["wood_dark"] = _triplanar_variant(base_dark_wood, Vector3(0.65, 0.65, 0.65))
 	out["wood_trim"] = _tint_triplanar_variant(base_dark_wood, Color(1.26, 1.18, 1.08), Vector3(0.75, 0.75, 0.75))
@@ -156,9 +175,12 @@ static func _prepare_materials(mats: Dictionary) -> Dictionary:
 	out["mushola_trim"] = _tint_triplanar_variant(base_plaster, Color(0.24, 0.56, 0.40), Vector3(0.45, 0.45, 0.45), 0.72)
 	out["blue_wall"] = _tint_triplanar_variant(base_plaster, Color(0.80, 0.89, 0.98), Vector3(0.36, 0.36, 0.36), 0.82)
 	out["shutter_metal"] = base_corrugated
+	out["corrugated_silver"] = _tint_variant(base_corrugated, Color(1.08, 1.10, 1.14), 0.36, 0.76)
 	out["blue_canopy"] = _tint_variant(base_corrugated, Color(0.20, 0.54, 0.95), 0.42, 0.48)
 	out["metal_dark"] = _triplanar_variant(base_iron, Vector3(1.1, 1.1, 1.1))
-	out["ridge_clay"] = _tint_triplanar_variant(base_roof, Color(0.82, 0.74, 0.70), Vector3(0.85, 0.85, 0.85), 0.82)
+	out["ridge_clay"] = _tint_triplanar_variant(base_roof, Color(0.86, 0.72, 0.64), Vector3(0.85, 0.85, 0.85), 0.80)
+	out["ridge_blue"] = _tint_triplanar_variant(base_roof_blue, Color(0.82, 0.90, 1.0), Vector3(0.85, 0.85, 0.85), 0.56)
+	out["ridge_green"] = _tint_triplanar_variant(base_roof_green, Color(0.82, 0.98, 0.86), Vector3(0.85, 0.85, 0.85), 0.58)
 	out["soil_tilled"] = _triplanar_variant(base_soil, Vector3(0.75, 0.75, 0.75))
 	out["shutter_green"] = _tint_triplanar_variant(base_dark_wood, Color(0.32, 0.62, 0.42), Vector3(0.95, 0.95, 0.95), 0.72)
 	out["shutter_teak"] = _tint_triplanar_variant(base_dark_wood, Color(0.88, 0.76, 0.64), Vector3(0.95, 0.95, 0.95), 0.68)
@@ -166,8 +188,18 @@ static func _prepare_materials(mats: Dictionary) -> Dictionary:
 	out["terracotta_pot"] = _tint_triplanar_variant(base_roof, Color(1.08, 0.94, 0.82), Vector3(1.2, 1.2, 1.2), 0.78)
 	out["tikar_mat"] = _tint_triplanar_variant(base_bamboo, Color(1.16, 1.05, 0.78), Vector3(1.4, 1.4, 1.4), 0.88)
 
+	# Striped canvas awnings for Warung & roadside Lapak
+	out["awning_red_white"] = _make_striped_awning_mat(Color(0.84, 0.16, 0.16), Color(0.97, 0.95, 0.90))
+	out["awning_blue_white"] = _make_striped_awning_mat(Color(0.14, 0.46, 0.86), Color(0.97, 0.96, 0.92))
+
 	# Small prop & accent materials
+	out["bike_teal"] = _make_color_mat(Color(0.12, 0.64, 0.62), 0.26, 0.68)
+	out["bike_chrome"] = _make_color_mat(Color(0.86, 0.88, 0.90), 0.20, 0.90)
+	out["bike_tire"] = _make_color_mat(Color(0.12, 0.12, 0.14), 0.86, 0.05)
+	out["hay_yellow"] = _make_color_mat(Color(0.88, 0.72, 0.26), 0.94)
+	out["drum_blue"] = _make_color_mat(Color(0.10, 0.44, 0.86), 0.34, 0.22)
 	out["gold_brass"] = _make_color_mat(Color(0.88, 0.70, 0.24), 0.24, 0.88)
+	out["smoke_mat"] = _make_smoke_material()
 	out["leaf_green"] = _make_color_mat(Color(0.20, 0.50, 0.18), 0.78)
 	out["leaf_bright"] = _make_color_mat(Color(0.32, 0.66, 0.20), 0.74)
 	out["chili_red"] = _make_color_mat(Color(0.88, 0.14, 0.12), 0.34)
@@ -175,7 +207,7 @@ static func _prepare_materials(mats: Dictionary) -> Dictionary:
 	out["flower_pink"] = _make_color_mat(Color(0.92, 0.30, 0.44), 0.62)
 	out["flower_yellow"] = _make_color_mat(Color(0.96, 0.80, 0.18), 0.58)
 	out["rope"] = _make_color_mat(Color(0.66, 0.54, 0.34), 0.92)
-	out["galon_blue"] = _make_color_mat(Color(0.26, 0.62, 0.94, 0.78), 0.12, 0.06)
+	out["galon_blue"] = _make_color_mat(Color(0.24, 0.62, 0.96, 0.80), 0.12, 0.06)
 	out["galon_blue"].transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	out["water_well"] = _make_color_mat(Color(0.08, 0.36, 0.46, 0.88), 0.06, 0.14)
 	out["water_well"].transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -198,10 +230,11 @@ static func _prepare_materials(mats: Dictionary) -> Dictionary:
 	out["poster_1"] = _make_color_mat(Color(0.92, 0.34, 0.18), 0.55)
 	out["poster_2"] = _make_color_mat(Color(0.96, 0.78, 0.20), 0.55)
 	out["clothes_colors"] = [
-		_make_color_mat(Color(0.86, 0.22, 0.22), 0.84),
-		_make_color_mat(Color(0.20, 0.54, 0.86), 0.84),
-		_make_color_mat(Color(0.94, 0.78, 0.18), 0.84),
-		_make_color_mat(Color(0.94, 0.94, 0.90), 0.84),
+		_make_color_mat(Color(0.88, 0.20, 0.20), 0.84),
+		_make_color_mat(Color(0.16, 0.54, 0.90), 0.84),
+		_make_color_mat(Color(0.96, 0.78, 0.14), 0.84),
+		_make_color_mat(Color(0.96, 0.95, 0.92), 0.84),
+		_make_color_mat(Color(0.24, 0.72, 0.36), 0.84),
 	]
 	out["sachet_colors"] = [
 		_make_color_mat(Color(0.92, 0.20, 0.16), 0.42),
@@ -284,6 +317,48 @@ static func _make_net_material() -> StandardMaterial3D:
 	sm.cull_mode = BaseMaterial3D.CULL_DISABLED
 	sm.roughness = 0.85
 	sm.uv1_scale = Vector3(3.0, 2.0, 1.0)
+	return sm
+
+
+static func _make_striped_awning_mat(col_a: Color, col_b: Color) -> StandardMaterial3D:
+	var w: int = 128
+	var h: int = 64
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	for y in range(h):
+		for x in range(w):
+			var stripe: int = (x / 16) % 2
+			var base: Color = col_a if stripe == 0 else col_b
+			var seam: float = 0.90 if (x % 16 == 0 or x % 16 == 15) else 1.0
+			var edge_shade: float = lerpf(1.04, 0.86, float(y) / float(h))
+			img.set_pixel(x, y, Color(base.r * seam * edge_shade, base.g * seam * edge_shade, base.b * seam * edge_shade, 1.0))
+	img.generate_mipmaps()
+	var tex := ImageTexture.create_from_image(img)
+	var sm := StandardMaterial3D.new()
+	sm.albedo_texture = tex
+	sm.roughness = 0.82
+	sm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	sm.uv1_scale = Vector3(2.0, 1.0, 1.0)
+	return sm
+
+
+static func _make_smoke_material() -> StandardMaterial3D:
+	var sz: int = 64
+	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var half: float = float(sz) * 0.5
+	for y in range(sz):
+		for x in range(sz):
+			var dx: float = (float(x) - half + 0.5) / half
+			var dy: float = (float(y) - half + 0.5) / half
+			var r: float = sqrt(dx * dx + dy * dy)
+			var a: float = pow(clampf(1.0 - r, 0.0, 1.0), 1.7) * 0.52
+			img.set_pixel(x, y, Color(0.95, 0.95, 0.97, a))
+	var tex := ImageTexture.create_from_image(img)
+	var sm := StandardMaterial3D.new()
+	sm.albedo_texture = tex
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	sm.vertex_color_use_as_albedo = true
 	return sm
 
 
@@ -377,7 +452,20 @@ static func _add_sloped_canopy(parent: Node3D, width: float, depth: float, pos: 
 			_add_box(cg, Vector3(0.09, 0.10, depth - 0.12), Vector3(rx, -0.10, 0.0), trim_mat)
 
 
-static func _add_gable_roof(parent: Node3D, width: float, depth: float, peak_h: float, base_y: float, overhang: float, mats: Dictionary, wall_mat: Material = null) -> void:
+static func _add_gable_roof(
+	parent: Node3D,
+	width: float,
+	depth: float,
+	peak_h: float,
+	base_y: float,
+	overhang: float,
+	mats: Dictionary,
+	wall_mat: Material = null,
+	roof_mat_override: Material = null,
+	ridge_mat_override: Material = null
+) -> void:
+	var r_mat: Material = roof_mat_override if roof_mat_override != null else mats["roof_genteng"]
+	var rg_mat: Material = ridge_mat_override if ridge_mat_override != null else mats["ridge_clay"]
 	var hw: float = width * 0.5 + overhang
 	var hd: float = depth * 0.5 + overhang
 	var st := SurfaceTool.new()
@@ -403,7 +491,7 @@ static func _add_gable_roof(parent: Node3D, width: float, depth: float, peak_h: 
 	st.generate_normals()
 	var roof_mi := MeshInstance3D.new()
 	roof_mi.mesh = st.commit()
-	roof_mi.material_override = mats["roof_genteng"]
+	roof_mi.material_override = r_mat
 	parent.add_child(roof_mi)
 
 	if wall_mat != null:
@@ -418,20 +506,29 @@ static func _add_gable_roof(parent: Node3D, width: float, depth: float, peak_h: 
 		g_mi.mesh = gst.commit()
 		g_mi.material_override = wall_mat
 		parent.add_child(g_mi)
-		# Small wooden attic gable vents on both sides
 		for sgn in [-1.0, 1.0]:
 			_add_box(parent, Vector3(0.08, 0.34, 0.68), Vector3(sgn * (g_hw + 0.03), base_y + peak_h * 0.42, 0.0), mats["wood_dark"])
 
-	# Terracotta ridge cap (nok bubungan) + end caps
-	_add_box(parent, Vector3(hw * 2.0 + 0.14, 0.22, 0.30), Vector3(0.0, base_y + peak_h + 0.06, 0.0), mats["ridge_clay"])
-	_add_box(parent, Vector3(0.18, 0.32, 0.34), Vector3(-hw - 0.04, base_y + peak_h + 0.10, 0.0), mats["ridge_clay"])
-	_add_box(parent, Vector3(0.18, 0.32, 0.34), Vector3(hw + 0.04, base_y + peak_h + 0.10, 0.0), mats["ridge_clay"])
-	# Fascia boards (lisplang)
+	_add_box(parent, Vector3(hw * 2.0 + 0.14, 0.22, 0.30), Vector3(0.0, base_y + peak_h + 0.06, 0.0), rg_mat)
+	_add_box(parent, Vector3(0.18, 0.32, 0.34), Vector3(-hw - 0.04, base_y + peak_h + 0.10, 0.0), rg_mat)
+	_add_box(parent, Vector3(0.18, 0.32, 0.34), Vector3(hw + 0.04, base_y + peak_h + 0.10, 0.0), rg_mat)
 	_add_box(parent, Vector3(hw * 2.0 + 0.08, 0.20, 0.09), Vector3(0.0, base_y - 0.04, hd), mats["wood_dark"])
 	_add_box(parent, Vector3(hw * 2.0 + 0.08, 0.20, 0.09), Vector3(0.0, base_y - 0.04, -hd), mats["wood_dark"])
 
 
-static func _add_hip_roof(parent: Node3D, width: float, depth: float, peak_h: float, base_y: float, ridge_len: float, mats: Dictionary) -> void:
+static func _add_hip_roof(
+	parent: Node3D,
+	width: float,
+	depth: float,
+	peak_h: float,
+	base_y: float,
+	ridge_len: float,
+	mats: Dictionary,
+	roof_mat_override: Material = null,
+	ridge_mat_override: Material = null
+) -> void:
+	var r_mat: Material = roof_mat_override if roof_mat_override != null else mats["roof_genteng"]
+	var rg_mat: Material = ridge_mat_override if ridge_mat_override != null else mats["ridge_clay"]
 	var hw: float = width * 0.5
 	var hd: float = depth * 0.5
 	var hr: float = minf(ridge_len * 0.5, hw * 0.92)
@@ -459,20 +556,18 @@ static func _add_hip_roof(parent: Node3D, width: float, depth: float, peak_h: fl
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	mi.material_override = mats["roof_genteng"]
+	mi.material_override = r_mat
 	parent.add_child(mi)
 
-	# Ridge cap + terracotta hip ribs
 	if ridge_len > 0.15:
-		_add_box(parent, Vector3(ridge_len + 0.18, 0.20, 0.28), Vector3(0.0, base_y + peak_h + 0.05, 0.0), mats["ridge_clay"])
+		_add_box(parent, Vector3(ridge_len + 0.18, 0.20, 0.28), Vector3(0.0, base_y + peak_h + 0.05, 0.0), rg_mat)
 	else:
-		_add_cyl(parent, 0.06, 0.26, 0.42, Vector3(0.0, base_y + peak_h + 0.18, 0.0), mats["ridge_clay"], 8)
-	_add_hip_rib(parent, fl, rl, mats["ridge_clay"])
-	_add_hip_rib(parent, fr, rr, mats["ridge_clay"])
-	_add_hip_rib(parent, bl, rl, mats["ridge_clay"])
-	_add_hip_rib(parent, br, rr, mats["ridge_clay"])
+		_add_cyl(parent, 0.06, 0.26, 0.42, Vector3(0.0, base_y + peak_h + 0.18, 0.0), rg_mat, 8)
+	_add_hip_rib(parent, fl, rl, rg_mat)
+	_add_hip_rib(parent, fr, rr, rg_mat)
+	_add_hip_rib(parent, bl, rl, rg_mat)
+	_add_hip_rib(parent, br, rr, rg_mat)
 
-	# Fascia perimeter (lisplang)
 	_add_box(parent, Vector3(width + 0.08, 0.18, 0.09), Vector3(0.0, base_y - 0.03, hd), mats["wood_dark"])
 	_add_box(parent, Vector3(width + 0.08, 0.18, 0.09), Vector3(0.0, base_y - 0.03, -hd), mats["wood_dark"])
 	_add_box(parent, Vector3(0.09, 0.18, depth + 0.08), Vector3(-hw, base_y - 0.03, 0.0), mats["wood_dark"])
@@ -692,29 +787,62 @@ static func _build_rumah_keluarga(parent: Node3D, x: float, z: float, y: float, 
 	_add_hip_roof(roof_node, 9.2, 6.8, 2.55, 3.55, 3.6, mats)
 	_add_sloped_canopy(g, 8.6, 2.85, Vector3(0.0, 3.22, 3.35), 0.24, mats["roof_canopy"], mats["wood_dark"], 5)
 
-	# Flower pots on the porch
+	# White-brick chimney on back-left roof slope + wispy animated smoke (CPUParticles3D)
+	var ch_pos := Vector3(-2.45, 5.25, -1.65)
+	_add_box(g, Vector3(0.76, 1.55, 0.76), ch_pos, mats["white_paint"])
+	_add_box(g, Vector3(0.92, 0.16, 0.92), ch_pos + Vector3(0.0, 0.80, 0.0), mats["ridge_clay"])
+	_add_box(g, Vector3(0.56, 0.12, 0.56), ch_pos + Vector3(0.0, 0.90, 0.0), mats["dark_interior"])
+	var smoke := CPUParticles3D.new()
+	smoke.name = "ChimneySmoke"
+	smoke.position = ch_pos + Vector3(0.0, 1.02, 0.0)
+	smoke.amount = 14
+	smoke.lifetime = 3.4
+	smoke.preprocess = 1.6
+	smoke.direction = Vector3(0.28, 1.0, 0.12)
+	smoke.spread = 18.0
+	smoke.initial_velocity_min = 0.65
+	smoke.initial_velocity_max = 1.15
+	smoke.gravity = Vector3(0.18, 0.22, 0.08)
+	smoke.scale_amount_min = 0.35
+	smoke.scale_amount_max = 1.05
+	var sq := QuadMesh.new()
+	sq.size = Vector2(0.85, 0.85)
+	sq.material = mats["smoke_mat"]
+	smoke.mesh = sq
+	var grad := Gradient.new()
+	grad.add_point(0.0, Color(0.96, 0.95, 0.94, 0.0))
+	grad.add_point(0.22, Color(0.96, 0.95, 0.94, 0.55))
+	grad.add_point(0.75, Color(0.92, 0.92, 0.95, 0.28))
+	grad.add_point(1.0, Color(0.92, 0.92, 0.95, 0.0))
+	smoke.color_ramp = grad
+	g.add_child(smoke)
+
+	# Colorful flower pots on porch & flanking stone steps
 	_add_potted_plant(g, Vector3(-3.1, 0.56, 3.65), mats, mats["flower_pink"])
 	_add_potted_plant(g, Vector3(3.1, 0.56, 3.65), mats, mats["flower_yellow"])
 	_add_potted_plant(g, Vector3(-1.35, 0.56, 3.65), mats, mats["flower_pink"])
+	_add_potted_plant(g, Vector3(1.55, 0.10, 4.95), mats, mats["flower_yellow"])
+	_add_potted_plant(g, Vector3(-1.55, 0.10, 4.95), mats, mats["flower_pink"])
 
-	# Clothesline (jemuran baju)
+	# Clothesline (jemuran baju warna-warni) beside west wall
 	var jl := Node3D.new()
-	jl.position = Vector3(-5.6, 0.0, -0.2)
+	jl.position = Vector3(-5.6, 0.0, 0.4)
 	g.add_child(jl)
-	_add_cyl(jl, 0.045, 0.055, 1.85, Vector3(0.0, 0.72, -1.2), mats["bamboo"], 7)
-	_add_cyl(jl, 0.045, 0.055, 1.85, Vector3(0.0, 0.72, 1.2), mats["bamboo"], 7)
-	_add_cyl(jl, 0.015, 0.015, 2.45, Vector3(0.0, 1.50, 0.0), mats["rope"], 6, Vector3(PI * 0.5, 0.0, 0.0))
+	_add_cyl(jl, 0.045, 0.055, 1.85, Vector3(0.0, 0.72, -1.4), mats["bamboo"], 7)
+	_add_cyl(jl, 0.045, 0.055, 1.85, Vector3(0.0, 0.72, 1.4), mats["bamboo"], 7)
+	_add_cyl(jl, 0.015, 0.015, 2.85, Vector3(0.0, 1.50, 0.0), mats["rope"], 6, Vector3(PI * 0.5, 0.0, 0.0))
 	var clothes_cols: Array = mats["clothes_colors"]
-	for i in range(4):
-		var cz: float = -0.82 + float(i) * 0.55
-		_add_box(jl, Vector3(0.05, 0.56, 0.40), Vector3(0.0, 1.20, cz), clothes_cols[i % clothes_cols.size()])
+	for i in range(5):
+		var cz: float = -1.04 + float(i) * 0.52
+		_add_box(jl, Vector3(0.05, 0.58, 0.38), Vector3(0.0, 1.19, cz), clothes_cols[i % clothes_cols.size()])
 
 	_add_hanging_lamp(g, Vector3(0.0, 2.95, 3.35), Color(1.0, 0.78, 0.42), 10.5, ctx, true)
 
-	_add_bamboo_fence(g, x - 6.8, z - 4.8, x + 5.8, z - 4.8, y, mats)
-	_add_bamboo_fence(g, x - 6.8, z - 4.8, x - 6.8, z + 4.8, y, mats)
-	_add_bamboo_fence(g, x - 6.8, z + 4.8, x - 2.0, z + 4.8, y, mats)
-	_add_bamboo_fence(g, x + 2.0, z + 4.8, x + 5.8, z + 4.8, y, mats)
+	# Bamboo fence framing the unified family yard (rumah + kandang ayam + side edges)
+	_add_bamboo_fence(g, -31.4, -20.8, -17.6, -20.8, y, mats)
+	_add_bamboo_fence(g, -31.4, -20.8, -31.4, -9.2, y, mats)
+	_add_bamboo_fence(g, -31.4, -9.2, -24.4, -9.2, y, mats)
+	_add_bamboo_fence(g, -19.8, -9.2, -17.2, -9.2, y, mats)
 
 	_add_collider(ctx, x, z - 0.5, 4.1, 3.2)
 
@@ -805,6 +933,27 @@ static func _build_kebun_dan_sumur(parent: Node3D, x: float, z: float, y: float,
 	_add_cyl(w, 0.21, 0.16, 0.34, Vector3(0.0, 1.24, 0.0), mats["wood_plank"], 10)
 	_add_cyl(w, 0.20, 0.20, 0.032, Vector3(0.0, 1.36, 0.0), mats["metal_dark"], 10)
 	_add_cyl(w, 0.18, 0.18, 0.032, Vector3(0.0, 1.15, 0.0), mats["metal_dark"], 10)
+
+	# Gerobak dorong drum air biru + spare bucket beside the well!
+	var cart := Node3D.new()
+	cart.name = "GerobakDrumAir"
+	cart.position = Vector3(2.85, 0.12, 1.85)
+	cart.rotation.y = 0.42
+	g.add_child(cart)
+	_add_box(cart, Vector3(0.95, 0.08, 1.15), Vector3(0.0, 0.36, 0.0), mats["wood_plank"])
+	for hx in [-0.40, 0.40]:
+		_add_box(cart, Vector3(0.07, 0.08, 1.85), Vector3(hx, 0.36, 0.25), mats["wood_dark"])
+		_add_box(cart, Vector3(0.06, 0.32, 0.06), Vector3(hx, 0.18, 0.65), mats["wood_dark"])
+	for wx in [-0.54, 0.54]:
+		_add_cyl(cart, 0.28, 0.28, 0.08, Vector3(wx, 0.28, -0.18), mats["bike_tire"], 12, Vector3(0.0, 0.0, PI * 0.5))
+		_add_cyl(cart, 0.16, 0.16, 0.10, Vector3(wx, 0.28, -0.18), mats["wood_dark"], 8, Vector3(0.0, 0.0, PI * 0.5))
+	# Strapped blue water drum
+	_add_cyl(cart, 0.32, 0.32, 0.86, Vector3(0.0, 0.82, -0.05), mats["drum_blue"], 14)
+	_add_cyl(cart, 0.33, 0.33, 0.04, Vector3(0.0, 0.58, -0.05), mats["metal_dark"], 14)
+	_add_cyl(cart, 0.33, 0.33, 0.04, Vector3(0.0, 1.06, -0.05), mats["metal_dark"], 14)
+	# Spare wooden water bucket on ground next to well apron
+	_add_cyl(w, 0.20, 0.15, 0.32, Vector3(-1.35, 0.32, 0.92), mats["wood_plank"], 10)
+	_add_cyl(w, 0.19, 0.19, 0.03, Vector3(-1.35, 0.42, 0.92), mats["metal_dark"], 10)
 
 	_add_bamboo_fence(g, x - 4.4, z - 4.2, x + 5.2, z - 4.2, y, mats)
 	_add_bamboo_fence(g, x - 4.4, z - 4.2, x - 4.4, z + 3.4, y, mats)
@@ -1066,8 +1215,8 @@ static func _build_warung(parent: Node3D, x: float, z: float, y: float, ctx: Dic
 	_add_box(g, Vector3(0.76, 0.98, 0.08), Vector3(2.55, 1.82, 1.88), mats["wood_dark"])
 	_add_box(g, Vector3(0.64, 0.84, 0.10), Vector3(2.55, 1.82, 1.89), mats["chalkboard"])
 
-	_add_gable_roof(g, 6.0, 4.2, 1.65, 3.00, 0.55, mats, mats["wood_plank"])
-	_add_sloped_canopy(g, 6.6, 1.98, Vector3(0.0, 2.75, 2.38), 0.28, mats["roof_canopy"], mats["wood_dark"], 5)
+	_add_gable_roof(g, 6.0, 4.2, 1.65, 3.00, 0.55, mats, mats["wood_plank"], mats["roof_blue"], mats["ridge_blue"])
+	_add_sloped_canopy(g, 6.6, 1.98, Vector3(0.0, 2.75, 2.38), 0.28, mats["awning_red_white"], mats["wood_dark"], 5)
 	for px in [-2.65, 2.65]:
 		_add_box(g, Vector3(0.13, 2.45, 0.13), Vector3(px, 1.56, 3.12), mats["wood_dark"])
 		_add_box(g, Vector3(0.24, 0.26, 0.24), Vector3(px, 0.20, 3.12), mats["stone_foundation"])
@@ -1314,17 +1463,17 @@ static func _build_mushola(parent: Node3D, x: float, z: float, y: float, ctx: Di
 	var r_node := Node3D.new()
 	r_node.position = Vector3(0.0, 0.0, -0.7)
 	g.add_child(r_node)
-	_add_hip_roof(r_node, 8.2, 7.6, 1.65, 3.74, 0.0, mats)
+	_add_hip_roof(r_node, 8.2, 7.6, 1.65, 3.74, 0.0, mats, mats["roof_green"], mats["ridge_green"])
 	_add_box(r_node, Vector3(3.4, 0.55, 3.4), Vector3(0.0, 5.15, 0.0), mats["plaster_wall"])
 	_add_box(r_node, Vector3(3.52, 0.14, 3.52), Vector3(0.0, 5.42, 0.0), mats["mushola_trim"])
-	_add_hip_roof(r_node, 4.4, 4.4, 1.15, 5.44, 0.0, mats)
+	_add_hip_roof(r_node, 4.4, 4.4, 1.15, 5.44, 0.0, mats, mats["roof_green"], mats["ridge_green"])
 	_add_cyl(r_node, 0.96, 1.06, 0.24, Vector3(0.0, 6.08, 0.0), mats["concrete"], 16)
 	_add_sphere(r_node, 1.02, Vector3(0.0, 6.50, 0.0), mats["mushola_dome"], Vector3(1.0, 1.12, 1.0), 18)
 	_add_cyl(r_node, 0.04, 0.10, 0.72, Vector3(0.0, 7.82, 0.0), mats["gold_brass"], 8)
 	_add_sphere(r_node, 0.14, Vector3(0.0, 7.66, 0.0), mats["gold_brass"], Vector3.ONE, 8)
 	_add_sphere(r_node, 0.12, Vector3(0.0, 8.18, 0.0), mats["gold_brass"], Vector3.ONE, 8)
 
-	_add_sloped_canopy(g, 7.4, 2.75, Vector3(0.0, 3.42, 3.48), 0.22, mats["roof_canopy"], mats["wood_dark"], 5)
+	_add_sloped_canopy(g, 7.4, 2.75, Vector3(0.0, 3.42, 3.48), 0.22, mats["roof_green_canopy"], mats["wood_dark"], 5)
 
 	# Hanging bedug drum
 	var bed := Node3D.new()
@@ -1447,13 +1596,26 @@ static func _build_gapura_alas(parent: Node3D, ctx: Dictionary) -> void:
 # 11. Neighbor Houses (joglo & kampung)
 # ---------------------------------------------------------------------------
 
-static func _build_neighbor_house(parent: Node3D, x: float, y: float, z: float, rot: float, style: String, ctx: Dictionary) -> void:
+static func _build_neighbor_house(parent: Node3D, x: float, y: float, z: float, rot: float, style: String, ctx: Dictionary, house_idx: int = 0) -> void:
 	var mats: Dictionary = ctx.mats
 	var g := Node3D.new()
-	g.name = "Neighbor_%s" % style
+	g.name = "Neighbor_%s_%d" % [style, house_idx]
 	g.position = Vector3(x, y, z)
 	g.rotation.y = rot
 	parent.add_child(g)
+
+	# Colorful Indonesian village roofs: mix terracotta, emerald green, and sky blue!
+	var roof_mat: Material = mats["roof_genteng"]
+	var canopy_mat: Material = mats["roof_canopy"]
+	var ridge_mat: Material = mats["ridge_clay"]
+	if house_idx == 1 or house_idx == 4:
+		roof_mat = mats["roof_green"]
+		canopy_mat = mats["roof_green_canopy"]
+		ridge_mat = mats["ridge_green"]
+	elif house_idx == 2:
+		roof_mat = mats["roof_blue"]
+		canopy_mat = mats["roof_blue_canopy"]
+		ridge_mat = mats["ridge_blue"]
 
 	if style == "joglo":
 		_add_foundation(g, 8.6, 7.6, 0.48, mats["stone_foundation"], 0.3)
@@ -1466,8 +1628,8 @@ static func _build_neighbor_house(parent: Node3D, x: float, y: float, z: float, 
 		_add_box(g, Vector3(1.18, 2.08, 0.14), Vector3(0.0, 1.54, 1.82), mats["wood_dark"])
 		_add_framed_window(g, 1.15, 1.10, Vector3(-2.35, 1.85, 1.82), 0.0, ctx.window_mat, mats["wood_dark"], mats["metal_dark"], true, mats["shutter_teak"], null)
 		_add_framed_window(g, 1.15, 1.10, Vector3(2.35, 1.85, 1.82), 0.0, ctx.window_mat, mats["wood_dark"], mats["metal_dark"], true, mats["shutter_teak"], null)
-		_add_hip_roof(g, 9.8, 9.0, 1.55, 3.12, 2.2, mats)
-		_add_hip_roof(g, 4.4, 3.8, 1.95, 4.50, 1.3, mats)
+		_add_hip_roof(g, 9.8, 9.0, 1.55, 3.12, 2.2, mats, roof_mat, ridge_mat)
+		_add_hip_roof(g, 4.4, 3.8, 1.95, 4.50, 1.3, mats, roof_mat, ridge_mat)
 		_add_potted_plant(g, Vector3(-3.0, 0.56, 3.4), mats, mats["flower_yellow"])
 		_add_hanging_lamp(g, Vector3(0.0, 2.75, 2.8), Color(1.0, 0.78, 0.42), 9.0, ctx, false)
 		_add_collider(ctx, x, z, 4.2, 3.6, rot)
@@ -1480,8 +1642,248 @@ static func _build_neighbor_house(parent: Node3D, x: float, y: float, z: float, 
 		_add_box(g, Vector3(0.88, 1.86, 0.16), Vector3(0.0, 1.38, 2.13), mats["wood_plank"])
 		_add_framed_window(g, 1.05, 1.05, Vector3(-1.9, 1.78, 2.12), 0.0, ctx.window_mat, mats["wood_dark"], mats["metal_dark"], true, mats["shutter_green"], null)
 		_add_framed_window(g, 1.05, 1.05, Vector3(1.9, 1.78, 2.12), 0.0, ctx.window_mat, mats["wood_dark"], mats["metal_dark"], true, mats["shutter_green"], null)
-		_add_gable_roof(g, 6.8, 5.2, 1.95, 3.22, 0.55, mats, mats["plaster_wall"])
-		_add_sloped_canopy(g, 6.4, 1.45, Vector3(0.0, 2.65, 2.72), 0.25, mats["roof_canopy"], mats["wood_dark"], 4)
+		_add_gable_roof(g, 6.8, 5.2, 1.95, 3.22, 0.55, mats, mats["plaster_wall"], roof_mat, ridge_mat)
+		_add_sloped_canopy(g, 6.4, 1.45, Vector3(0.0, 2.65, 2.72), 0.25, canopy_mat, mats["wood_dark"], 4)
 		_add_potted_plant(g, Vector3(-1.9, 0.02, 2.85), mats, mats["flower_pink"])
 		_add_hanging_lamp(g, Vector3(0.0, 2.30, 2.55), Color(1.0, 0.78, 0.42), 8.5, ctx, false)
 		_add_collider(ctx, x, z, 3.2, 2.6, rot)
+
+
+# ---------------------------------------------------------------------------
+# 12. Micro-Storytelling Diorama Props (Reference Photo Match!)
+# ---------------------------------------------------------------------------
+
+static func _build_kandang_ayam(parent: Node3D, x: float, z: float, ctx: Dictionary) -> void:
+	var mats: Dictionary = ctx.mats
+	var y: float = TerrainData.get_height(x, z)
+	var g := Node3D.new()
+	g.name = "KandangAyam"
+	g.position = Vector3(x, y, z)
+	parent.add_child(g)
+
+	# Deep stone footings under raised coop stilts
+	_add_foundation(g, 2.6, 2.2, 0.14, mats["stone_foundation"])
+
+	# Raised wooden coop house (stilt panggung)
+	for px in [-1.05, 1.05]:
+		for pz in [-0.85, 0.85]:
+			_add_box(g, Vector3(0.14, 1.95, 0.14), Vector3(px, 1.05, pz), mats["wood_dark"])
+	_add_box(g, Vector3(2.4, 0.12, 2.0), Vector3(0.0, 0.65, 0.0), mats["wood_plank"])
+	# Slat wood coop walls + dark interior recess
+	_add_box(g, Vector3(2.2, 1.25, 1.75), Vector3(0.0, 1.32, 0.0), mats["woven_bamboo"])
+	_add_box(g, Vector3(0.68, 0.72, 0.10), Vector3(0.0, 1.08, 0.88), mats["dark_interior"])
+	_add_box(g, Vector3(0.78, 0.08, 0.14), Vector3(0.0, 1.46, 0.90), mats["wood_dark"])
+	# Wooden ramp ladder down to chicken yard
+	_add_box(g, Vector3(0.56, 0.07, 1.25), Vector3(0.0, 0.40, 1.42), mats["wood_plank"], Vector3(0.50, 0.0, 0.0))
+	for rung in range(4):
+		var t: float = float(rung) / 3.0
+		_add_box(g, Vector3(0.56, 0.05, 0.06), Vector3(0.0, 0.62 - t * 0.44, 1.00 + t * 0.82), mats["wood_dark"])
+
+	# Warm thatched straw gable roof (thatched_roof PBR!)
+	_add_gable_roof(g, 2.65, 2.25, 0.88, 1.92, 0.35, mats, mats["wood_plank"], mats["thatched_roof"], mats["wood_dark"])
+
+	# Chicken feeder & water trough in front yard
+	_add_box(g, Vector3(0.95, 0.16, 0.30), Vector3(0.85, 0.18, 2.15), mats["wood_plank"])
+	_add_box(g, Vector3(0.82, 0.10, 0.20), Vector3(0.85, 0.24, 2.15), mats["hay_yellow"])
+	_add_cyl(g, 0.22, 0.18, 0.18, Vector3(-0.92, 0.19, 2.05), mats["terracotta_pot"], 10)
+	_add_cyl(g, 0.19, 0.19, 0.04, Vector3(-0.92, 0.26, 2.05), mats["wudhu_water"], 10)
+
+	# Low bamboo fence closing chicken yard front edge (leaving side opening)
+	_add_bamboo_fence(g, x - 2.2, z + 3.0, x + 1.4, z + 3.0, y, mats, 1.2)
+	_add_bamboo_fence(g, x + 2.2, z - 1.3, x + 2.2, z + 2.2, y, mats, 1.2)
+
+	_add_collider(ctx, x, z, 1.35, 1.15)
+
+
+static func _build_kandang_kambing(parent: Node3D, x: float, z: float, ctx: Dictionary) -> void:
+	var mats: Dictionary = ctx.mats
+	var y: float = TerrainData.get_height(x, z)
+	var g := Node3D.new()
+	g.name = "KandangKambing"
+	g.position = Vector3(x, y, z)
+	parent.add_child(g)
+
+	# Deep stone base foundation
+	_add_foundation(g, 3.4, 2.4, 0.12, mats["stone_foundation"])
+
+	# Open-sided teak goat shed + back woven bamboo windbreak wall
+	for px in [-1.52, 0.0, 1.52]:
+		for pz in [-0.98, 0.98]:
+			if px == 0.0 and pz > 0.0:
+				continue
+			_add_box(g, Vector3(0.16, 2.25, 0.16), Vector3(px, 1.18, pz), mats["wood_dark"])
+	_add_box(g, Vector3(3.12, 1.65, 0.12), Vector3(0.0, 0.96, -0.98), mats["woven_bamboo"])
+	_add_box(g, Vector3(0.12, 1.40, 1.98), Vector3(-1.52, 0.84, 0.0), mats["woven_bamboo"])
+	_add_box(g, Vector3(0.12, 1.40, 1.98), Vector3(1.52, 0.84, 0.0), mats["woven_bamboo"])
+	# Floor bedding straw inside shed
+	_add_box(g, Vector3(2.95, 0.12, 1.85), Vector3(0.0, 0.16, 0.0), mats["hay_yellow"])
+
+	# Thatched straw gable roof (thatched_roof PBR!)
+	_add_gable_roof(g, 3.45, 2.45, 0.98, 2.18, 0.42, mats, mats["wood_dark"], mats["thatched_roof"], mats["wood_dark"])
+
+	# Wooden feed manger filled with golden hay + stacked hay bale outside
+	_add_box(g, Vector3(1.65, 0.42, 0.48), Vector3(0.0, 0.34, 1.48), mats["wood_plank"])
+	_add_box(g, Vector3(1.48, 0.24, 0.38), Vector3(0.0, 0.56, 1.48), mats["hay_yellow"])
+	_add_box(g, Vector3(0.85, 0.52, 0.62), Vector3(1.22, 0.36, 1.92), mats["hay_yellow"], Vector3(0.0, 0.25, 0.0))
+
+	# Bamboo goat pen fence enclosing front area (x: -17.4..-13.6, z: -20.2..-17.6)
+	_add_bamboo_fence(g, x - 1.9, z + 0.9, x - 1.9, z + 3.6, y, mats, 1.2)
+	_add_bamboo_fence(g, x + 1.9, z + 0.9, x + 1.9, z + 3.6, y, mats, 1.2)
+	_add_bamboo_fence(g, x - 1.9, z + 3.6, x + 1.9, z + 3.6, y, mats, 1.2)
+
+	_add_collider(ctx, x, z, 1.75, 1.30)
+
+
+static func _build_depot_galon(parent: Node3D, x: float, z: float, ctx: Dictionary) -> void:
+	var mats: Dictionary = ctx.mats
+	var y: float = TerrainData.get_height(x, z)
+	var g := Node3D.new()
+	g.name = "DepotGalon"
+	g.position = Vector3(x, y, z)
+	parent.add_child(g)
+
+	# Foundation slightly proud so it meets the +0.10m sandy yard apron cleanly
+	_add_foundation(g, 3.1, 2.1, 0.18, mats["stone_foundation"])
+	_add_box(g, Vector3(3.0, 0.10, 2.0), Vector3(0.0, 0.19, 0.0), mats["concrete"])
+
+	# Woven bamboo lower walls + dark teak posts
+	_add_box(g, Vector3(2.85, 1.05, 0.12), Vector3(0.0, 0.72, -0.88), mats["woven_bamboo"])
+	_add_box(g, Vector3(2.85, 1.05, 0.12), Vector3(0.0, 0.72, 0.88), mats["woven_bamboo"])
+	_add_box(g, Vector3(0.12, 1.05, 1.80), Vector3(-1.38, 0.72, 0.0), mats["woven_bamboo"])
+	_add_box(g, Vector3(0.12, 1.05, 1.80), Vector3(1.38, 0.72, 0.0), mats["woven_bamboo"])
+	for px in [-1.36, 1.36]:
+		for pz in [-0.86, 0.86]:
+			_add_box(g, Vector3(0.12, 2.15, 0.12), Vector3(px, 1.24, pz), mats["wood_dark"])
+
+	# Slanted corrugated silver roof!
+	_add_sloped_canopy(g, 3.35, 2.45, Vector3(0.0, 2.28, 0.0), 0.20, mats["corrugated_silver"], mats["metal_dark"], 4)
+
+	# Rack + 10 stacked transparent blue aqua galon jugs!
+	_add_box(g, Vector3(2.55, 0.09, 0.92), Vector3(0.0, 0.92, 0.15), mats["wood_plank"])
+	for tier in range(2):
+		var gy_pos: float = 0.48 if tier == 0 else 1.22
+		for gi in range(5):
+			var gx_pos: float = -0.96 + float(gi) * 0.48
+			var gz_pos: float = 0.56 if tier == 0 else 0.16
+			_add_cyl(g, 0.17, 0.17, 0.42, Vector3(gx_pos, gy_pos, gz_pos), mats["galon_blue"], 10)
+			_add_cyl(g, 0.055, 0.08, 0.11, Vector3(gx_pos, gy_pos + 0.25, gz_pos), mats["blue_canopy"], 8)
+
+	# Wooden compost crates beside kiosk
+	_add_box(g, Vector3(0.62, 0.46, 0.48), Vector3(1.92, 0.34, -0.35), mats["wood_plank"])
+	_add_box(g, Vector3(0.54, 0.36, 0.42), Vector3(1.92, 0.74, -0.35), mats["wood_trim"], Vector3(0.0, 0.18, 0.0))
+
+	_add_collider(ctx, x, z, 1.55, 1.05)
+
+
+static func _build_lapak_jalan(parent: Node3D, x: float, z: float, ctx: Dictionary) -> void:
+	var mats: Dictionary = ctx.mats
+	var y: float = TerrainData.get_height(x, z)
+	var g := Node3D.new()
+	g.name = "LapakJalan"
+	g.position = Vector3(x, y, z)
+	parent.add_child(g)
+
+	_add_foundation(g, 2.8, 1.6, 0.14, mats["stone_foundation"])
+	# Wooden stall counter + corner posts
+	_add_box(g, Vector3(2.55, 0.92, 0.85), Vector3(0.0, 0.58, 0.0), mats["wood_plank"])
+	_add_box(g, Vector3(2.68, 0.09, 1.02), Vector3(0.0, 1.06, 0.02), mats["wood_dark"])
+	for px in [-1.22, 1.22]:
+		_add_box(g, Vector3(0.10, 2.30, 0.10), Vector3(px, 1.25, -0.38), mats["wood_dark"])
+		_add_box(g, Vector3(0.10, 2.00, 0.10), Vector3(px, 1.12, 0.40), mats["wood_dark"])
+
+	# Crisp blue-white striped canopy!
+	_add_sloped_canopy(g, 3.05, 1.85, Vector3(0.0, 2.28, 0.12), 0.26, mats["awning_blue_white"], mats["wood_dark"], 3)
+
+	# Colorful produce/snack baskets on counter
+	var basket_cols: Array = [mats["chili_red"], mats["hay_yellow"], mats["sawi_green"], mats["flower_pink"]]
+	for bi in range(4):
+		var bx: float = -0.84 + float(bi) * 0.56
+		_add_cyl(g, 0.22, 0.17, 0.18, Vector3(bx, 1.18, 0.04), mats["bamboo"], 8)
+		_add_sphere(g, 0.17, Vector3(bx, 1.27, 0.04), basket_cols[bi], Vector3(1.0, 0.55, 1.0), 7)
+
+	# Small plastic stool beside stall
+	_add_cyl(g, 0.18, 0.20, 0.42, Vector3(1.62, 0.30, 0.18), mats["stool_blue"], 8)
+	_add_hanging_lamp(g, Vector3(0.0, 1.98, 0.22), Color(1.0, 0.80, 0.44), 7.5, ctx, false)
+
+	_add_collider(ctx, x, z, 1.35, 0.70)
+
+
+static func _build_batu_pijakan_dan_sepeda(parent: Node3D, ctx: Dictionary) -> void:
+	var mats: Dictionary = ctx.mats
+
+	# 8 oval flat grey-cream stepping stones (batu pijakan) curving from Sumur -> Rumah steps!
+	var stone_pts: Array[Vector2] = [
+		Vector2(-5.2, -13.8),
+		Vector2(-6.8, -12.4),
+		Vector2(-9.0, -10.9),
+		Vector2(-11.4, -9.8),
+		Vector2(-13.8, -9.2),
+		Vector2(-16.2, -8.9),
+		Vector2(-18.6, -8.8),
+		Vector2(-20.8, -8.8),
+	]
+	var sg := Node3D.new()
+	sg.name = "BatuPijakan"
+	parent.add_child(sg)
+	for i in range(stone_pts.size()):
+		var pt: Vector2 = stone_pts[i]
+		var sy: float = TerrainData.get_height(pt.x, pt.y) + 0.12
+		var stone := _add_cyl(sg, 0.48, 0.54, 0.12, Vector3(pt.x, sy, pt.y), mats["step_stone"], 10)
+		stone.scale = Vector3(1.25 if i % 2 == 0 else 1.08, 1.0, 0.82 if i % 2 == 0 else 0.94)
+		stone.rotation.y = 0.28 * float(i) - 0.5
+
+	# Cozy yard wooden bench + 3D Sepeda Ontel (toska teal vintage bicycle!)
+	var bx: float = -17.8
+	var bz: float = -7.8
+	var by: float = TerrainData.get_height(bx, bz) + 0.10
+	var bg := Node3D.new()
+	bg.name = "YardBenchAndOntel"
+	bg.position = Vector3(bx, by, bz)
+	parent.add_child(bg)
+
+	# Wooden bench facing +Z
+	_add_box(bg, Vector3(1.85, 0.08, 0.44), Vector3(-0.65, 0.46, 0.0), mats["wood_plank"])
+	_add_box(bg, Vector3(1.85, 0.32, 0.06), Vector3(-0.65, 0.78, -0.20), mats["wood_plank"])
+	for lx in [-1.42, 0.12]:
+		_add_box(bg, Vector3(0.09, 0.46, 0.38), Vector3(lx, 0.23, 0.0), mats["wood_dark"])
+		_add_box(bg, Vector3(0.07, 0.82, 0.07), Vector3(lx, 0.41, -0.20), mats["wood_dark"])
+
+	# Vintage 3D Sepeda Ontel parked right beside the bench!
+	var bk := Node3D.new()
+	bk.name = "SepedaOntel"
+	bk.position = Vector3(0.95, 0.0, 0.18)
+	bk.rotation.y = -0.35
+	bk.rotation.z = 0.08 # resting gently on kickstand!
+	bg.add_child(bk)
+
+	# Two wheels (rear z=-0.56, front z=+0.56) with hollow TorusMesh tires & crossed spokes!
+	for wz in [-0.56, 0.56]:
+		var tire := MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		tm.inner_radius = 0.285
+		tm.outer_radius = 0.345
+		tm.rings = 16
+		tm.ring_segments = 8
+		tire.mesh = tm
+		tire.material_override = mats["bike_tire"]
+		tire.position = Vector3(0.0, 0.34, wz)
+		tire.rotation = Vector3(0.0, 0.0, PI * 0.5)
+		bk.add_child(tire)
+		_add_cyl(bk, 0.055, 0.055, 0.09, Vector3(0.0, 0.34, wz), mats["bike_chrome"], 8, Vector3(0.0, 0.0, PI * 0.5))
+		for sp in range(3):
+			_add_box(bk, Vector3(0.018, 0.56, 0.018), Vector3(0.0, 0.34, wz), mats["bike_chrome"], Vector3(float(sp) * PI / 3.0, 0.0, 0.0))
+
+	# Teal diamond frame tubes
+	_add_cyl(bk, 0.026, 0.026, 0.68, Vector3(0.0, 0.68, 0.04), mats["bike_teal"], 6, Vector3(PI * 0.5, 0.0, 0.0)) # top tube
+	_add_cyl(bk, 0.026, 0.026, 0.66, Vector3(0.0, 0.50, 0.22), mats["bike_teal"], 6, Vector3(-0.78, 0.0, 0.0)) # down tube
+	_add_cyl(bk, 0.026, 0.026, 0.62, Vector3(0.0, 0.56, -0.26), mats["bike_teal"], 6, Vector3(-0.20, 0.0, 0.0)) # seat tube
+	_add_cyl(bk, 0.024, 0.024, 0.52, Vector3(0.0, 0.52, -0.44), mats["bike_teal"], 6, Vector3(0.55, 0.0, 0.0)) # seat stay
+	_add_cyl(bk, 0.024, 0.024, 0.62, Vector3(0.0, 0.64, 0.46), mats["bike_teal"], 6, Vector3(-0.28, 0.0, 0.0)) # front fork
+	# Handlebars + leather saddle + rear rack + front woven basket
+	_add_cyl(bk, 0.022, 0.022, 0.54, Vector3(0.0, 0.96, 0.36), mats["bike_chrome"], 6, Vector3(0.0, 0.0, PI * 0.5))
+	_add_box(bk, Vector3(0.20, 0.08, 0.28), Vector3(0.0, 0.88, -0.32), mats["wood_dark"])
+	_add_box(bk, Vector3(0.20, 0.04, 0.38), Vector3(0.0, 0.72, -0.58), mats["metal_dark"])
+	_add_box(bk, Vector3(0.32, 0.22, 0.26), Vector3(0.0, 0.84, 0.56), mats["woven_bamboo"])
+	# Kickstand
+	_add_cyl(bk, 0.015, 0.015, 0.38, Vector3(-0.14, 0.16, -0.18), mats["metal_dark"], 5, Vector3(0.0, 0.0, 0.48))
+

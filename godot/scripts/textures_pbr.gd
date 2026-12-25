@@ -230,7 +230,7 @@ static func make_foliage_mat(
 
 static func _gen_grass() -> Dictionary:
 	var s: int = TEX_SIZE
-	var nf1: PackedFloat32Array = _build_noise_field(s, 4, 3, 7)
+	var nf1: PackedFloat32Array = _build_noise_field(s, 4, 3, 7, false)
 	var nf2: PackedFloat32Array = _build_noise_field(s, 14, 21, 33, false)
 	var lut: PackedFloat32Array = _lut
 	var col := PackedByteArray(); col.resize(s * s * 4)
@@ -247,24 +247,24 @@ static func _gen_grass() -> Dictionary:
 			var macro: float = nf1[i]
 			var mid: float = nf2[i]
 			var blades: float = lut[ly + ((x * 2) & NOISE_MASK)] * 0.55 + lut[ly2 + ((x * 3) & NOISE_MASK)] * 0.45
-			var dry: float = clampf((mid - 0.65) * 3.0, 0.0, 1.0)
+			var dry: float = clampf((mid - 0.62) * 3.0, 0.0, 1.0)
 			var soil: float = clampf((macro - 0.74) * 4.5, 0.0, 1.0)
 
-			# Deeper, richer tropical emerald grass (never pale pastel)
-			var r: float = 0.14 + macro * 0.13 + (blades - 0.5) * 0.08
-			var g: float = 0.31 + macro * 0.19 + (mid - 0.5) * 0.09 + (blades - 0.5) * 0.10
-			var b: float = 0.08 + macro * 0.07 + (blades - 0.5) * 0.03
+			# Rich warm emerald-sage tropical grass (zero minty pastel cast)
+			var r: float = 0.21 + macro * 0.14 + (blades - 0.5) * 0.08
+			var g: float = 0.36 + macro * 0.18 + (mid - 0.5) * 0.09 + (blades - 0.5) * 0.10
+			var b: float = 0.09 + macro * 0.06 + (blades - 0.5) * 0.03
 			if dry > 0.0:
-				r = lerpf(r, 0.44, dry * 0.38)
-				g = lerpf(g, 0.42, dry * 0.28)
-				b = lerpf(b, 0.14, dry * 0.24)
+				r = lerpf(r, 0.54, dry * 0.40)
+				g = lerpf(g, 0.47, dry * 0.30)
+				b = lerpf(b, 0.16, dry * 0.24)
 			if soil > 0.0:
-				r = lerpf(r, 0.28, soil * 0.52)
-				g = lerpf(g, 0.21, soil * 0.52)
-				b = lerpf(b, 0.12, soil * 0.48)
+				r = lerpf(r, 0.38, soil * 0.50)
+				g = lerpf(g, 0.26, soil * 0.50)
+				b = lerpf(b, 0.13, soil * 0.45)
 
 			hmap[i] = 0.26 + mid * 0.30 + blades * 0.44 - soil * 0.20
-			var rv: int = clampi(int((0.82 + dry * 0.10 + soil * 0.08 - blades * 0.08) * 255.0), 0, 255)
+			var rv: int = clampi(int((0.83 + dry * 0.09 + soil * 0.08 - blades * 0.08) * 255.0), 0, 255)
 			col[o] = clampi(int(r * 255.0), 0, 255)
 			col[o + 1] = clampi(int(g * 255.0), 0, 255)
 			col[o + 2] = clampi(int(b * 255.0), 0, 255)
@@ -276,7 +276,7 @@ static func _gen_grass() -> Dictionary:
 
 static func _gen_dirt_road() -> Dictionary:
 	var s: int = TEX_SIZE
-	var nf1: PackedFloat32Array = _build_noise_field(s, 6, 11, 29)
+	var nf1: PackedFloat32Array = _build_noise_field(s, 6, 11, 29, false)
 	var nf2: PackedFloat32Array = _build_noise_field(s, 18, 41, 13, false)
 	var col := PackedByteArray(); col.resize(s * s * 4)
 	var rgh := PackedByteArray(); rgh.resize(s * s * 4)
@@ -285,7 +285,7 @@ static func _gen_dirt_road() -> Dictionary:
 
 	for y in range(s):
 		var v: float = float(y) * inv_s
-		var wob: float = sin(v * TAU) * 0.016
+		var wob: float = sin(v * TAU) * 0.015
 		var ro: int = y * s
 		for x in range(s):
 			var u: float = float(x) * inv_s
@@ -293,39 +293,39 @@ static func _gen_dirt_road() -> Dictionary:
 			var o: int = i * 4
 			var base: float = nf1[i]
 			var grit: float = nf2[i]
-			var peb: float = clampf((grit - 0.70) * 5.2, 0.0, 1.0)
+			var peb: float = clampf((grit - 0.72) * 5.2, 0.0, 1.0)
 			var dl: float = (u + wob - 0.30) / 0.085
 			var dr: float = (u + wob - 0.70) / 0.085
 			var track: float = clampf(exp(-dl * dl) + exp(-dr * dr), 0.0, 1.0)
 			var edge: float = minf(minf(u, 1.0 - u) * 7.5, 1.0)
 
-			# Warm bright cream-terracotta Indonesian village road (#b59369 base)
-			var r: float = (0.67 + base * 0.14 + (grit - 0.5) * 0.08) * lerpf(1.0, 0.87, track * 0.72)
-			var g: float = (0.54 + base * 0.12 + (grit - 0.5) * 0.07) * lerpf(1.0, 0.85, track * 0.72)
-			var b: float = (0.37 + base * 0.10 + (grit - 0.5) * 0.05) * lerpf(1.0, 0.83, track * 0.72)
+			# Warm sandy-red/ochre village soil (#d8a26d target, rich peachy-ochre!)
+			var r: float = (0.76 + base * 0.14 + (grit - 0.5) * 0.09) * lerpf(1.0, 0.88, track * 0.65)
+			var g: float = (0.55 + base * 0.12 + (grit - 0.5) * 0.07) * lerpf(1.0, 0.85, track * 0.65)
+			var b: float = (0.34 + base * 0.10 + (grit - 0.5) * 0.05) * lerpf(1.0, 0.82, track * 0.65)
 			if edge < 1.0:
-				r = lerpf(0.46, r, edge)
-				g = lerpf(0.43, g, edge)
-				b = lerpf(0.28, b, edge)
+				r = lerpf(0.56, r, edge)
+				g = lerpf(0.45, g, edge)
+				b = lerpf(0.24, b, edge)
 			if peb > 0.0:
-				r = lerpf(r, 0.78, peb * 0.55)
-				g = lerpf(g, 0.73, peb * 0.55)
-				b = lerpf(b, 0.65, peb * 0.55)
+				r = lerpf(r, 0.82, peb * 0.45)
+				g = lerpf(g, 0.72, peb * 0.45)
+				b = lerpf(b, 0.58, peb * 0.45)
 
-			hmap[i] = 0.46 + base * 0.22 + grit * 0.18 + peb * 0.38 - track * 0.20
-			var rv: int = clampi(int((0.88 - track * 0.12 - peb * 0.14) * 255.0), 0, 255)
+			hmap[i] = 0.46 + base * 0.22 + grit * 0.18 + peb * 0.38 - track * 0.18
+			var rv: int = clampi(int((0.88 - track * 0.10 - peb * 0.14) * 255.0), 0, 255)
 			col[o] = clampi(int(r * 255.0), 0, 255)
 			col[o + 1] = clampi(int(g * 255.0), 0, 255)
 			col[o + 2] = clampi(int(b * 255.0), 0, 255)
 			col[o + 3] = 255
 			rgh[o] = rv; rgh[o + 1] = rv; rgh[o + 2] = rv; rgh[o + 3] = 255
 
-	return {"albedo": _make_tex(s, s, col), "normal": _sobel_normal_tex(hmap, s, s, 2.7, true), "rough": _make_tex(s, s, rgh)}
+	return {"albedo": _make_tex(s, s, col), "normal": _sobel_normal_tex(hmap, s, s, 2.6, true), "rough": _make_tex(s, s, rgh)}
 
 
-static func _gen_roof_genteng() -> Dictionary:
+static func _gen_tiled_roof(c_low: Color, c_high: Color, moss_col: Color, moss_amt: float, rough_base: float, normal_str: float, seed_off: int) -> Dictionary:
 	var s: int = TEX_SIZE
-	var nf: PackedFloat32Array = _build_noise_field(s, 8, 51, 19, false)
+	var nf: PackedFloat32Array = _build_noise_field(s, 8, 51 + seed_off, 19 + seed_off, false)
 	var col := PackedByteArray(); col.resize(s * s * 4)
 	var rgh := PackedByteArray(); rgh.resize(s * s * 4)
 	var hmap := PackedFloat32Array(); hmap.resize(s * s)
@@ -344,24 +344,122 @@ static func _gen_roof_genteng() -> Dictionary:
 			var lu: float = rx - float(col_i)
 			var i: int = ro + x
 			var o: int = i * 4
-			var tv: float = _lut[((row_i * 7 + 5) & NOISE_MASK) * NOISE_SIZE + ((col_i * 11 + 3) & NOISE_MASK)]
+			var tv: float = _lut[((row_i * 7 + 5 + seed_off) & NOISE_MASK) * NOISE_SIZE + ((col_i * 11 + 3 + seed_off) & NOISE_MASK)]
 			var n: float = nf[i]
 			var arch: float = sin(lu * PI)
 			var side_seam: float = minf(minf(lu, 1.0 - lu) * 12.0, 1.0)
-			var shade: float = lerpf(0.36, 1.0, lip) * lerpf(0.68, 1.0, side_seam) * (0.78 + arch * 0.28)
-			var moss: float = clampf((n - 0.54) * 3.0, 0.0, 1.0) * clampf((lv - 0.42) * 2.0, 0.0, 1.0)
+			var shade: float = lerpf(0.40, 1.0, lip) * lerpf(0.72, 1.0, side_seam) * (0.80 + arch * 0.28)
+			var moss: float = clampf((n - 0.58) * 2.8, 0.0, 1.0) * clampf((lv - 0.48) * 2.0, 0.0, 1.0) * moss_amt
 
-			# Richer deeper Javanese terracotta clay
-			var r: float = (0.50 + tv * 0.19 + (n - 0.5) * 0.08) * shade
-			var g: float = (0.19 + tv * 0.10 + (n - 0.5) * 0.04) * shade
-			var b: float = (0.10 + tv * 0.06 + (n - 0.5) * 0.03) * shade
+			var r: float = (lerpf(c_low.r, c_high.r, tv) + (n - 0.5) * 0.07) * shade
+			var g: float = (lerpf(c_low.g, c_high.g, tv) + (n - 0.5) * 0.05) * shade
+			var b: float = (lerpf(c_low.b, c_high.b, tv) + (n - 0.5) * 0.04) * shade
 			if moss > 0.0:
-				r = lerpf(r, 0.18, moss * 0.58)
-				g = lerpf(g, 0.27, moss * 0.58)
-				b = lerpf(b, 0.11, moss * 0.48)
+				r = lerpf(r, moss_col.r, moss)
+				g = lerpf(g, moss_col.g, moss)
+				b = lerpf(b, moss_col.b, moss)
 
 			hmap[i] = arch * 0.68 * side_seam + lv * 0.30 + n * 0.08 - (1.0 - lip) * 0.44
-			var rv: int = clampi(int((0.70 + n * 0.14 + moss * 0.16) * 255.0), 0, 255)
+			var rv: int = clampi(int((rough_base + n * 0.12 + moss * 0.18) * 255.0), 0, 255)
+			col[o] = clampi(int(r * 255.0), 0, 255)
+			col[o + 1] = clampi(int(g * 255.0), 0, 255)
+			col[o + 2] = clampi(int(b * 255.0), 0, 255)
+			col[o + 3] = 255
+			rgh[o] = rv; rgh[o + 1] = rv; rgh[o + 2] = rv; rgh[o + 3] = 255
+
+	return {"albedo": _make_tex(s, s, col), "normal": _sobel_normal_tex(hmap, s, s, normal_str, true), "rough": _make_tex(s, s, rgh)}
+
+
+static func _gen_roof_genteng() -> Dictionary:
+	# Bright vivid orange-red Javanese terracotta clay tiles (reference photo match!)
+	return _gen_tiled_roof(Color(0.68, 0.24, 0.11), Color(0.86, 0.38, 0.17), Color(0.24, 0.28, 0.12), 0.34, 0.66, 4.4, 0)
+
+
+static func _gen_roof_blue() -> Dictionary:
+	# Bright sky-blue painted genteng tiles for Warung Bu Siti & kiosk accents
+	return _gen_tiled_roof(Color(0.14, 0.44, 0.72), Color(0.28, 0.62, 0.88), Color(0.12, 0.32, 0.48), 0.20, 0.46, 4.2, 13)
+
+
+static func _gen_roof_green() -> Dictionary:
+	# Rich emerald-green painted genteng tiles for Mushola & neighbor roof variety
+	return _gen_tiled_roof(Color(0.10, 0.38, 0.23), Color(0.19, 0.56, 0.35), Color(0.10, 0.26, 0.13), 0.22, 0.48, 4.2, 29)
+
+
+static func _gen_woven_bamboo() -> Dictionary:
+	# Golden-brown traditional Indonesian bilik/gedek herringbone woven bamboo wall
+	var s: int = TEX_SIZE
+	var nf: PackedFloat32Array = _build_noise_field(s, 10, 23, 5, false)
+	var col := PackedByteArray(); col.resize(s * s * 4)
+	var rgh := PackedByteArray(); rgh.resize(s * s * 4)
+	var hmap := PackedFloat32Array(); hmap.resize(s * s)
+	var inv_s: float = 1.0 / float(s)
+
+	for y in range(s):
+		var v: float = float(y) * inv_s
+		var sy: float = v * 12.0
+		var ry: int = int(sy)
+		var ly: float = sy - float(ry)
+		var ro: int = y * s
+		for x in range(s):
+			var u: float = float(x) * inv_s
+			var sx: float = u * 12.0
+			var rx: int = int(sx)
+			var lx: float = sx - float(rx)
+			var i: int = ro + x
+			var o: int = i * 4
+			var n: float = nf[i]
+			var over_h: bool = ((rx + ry) & 1) == 0
+			var edge_h: float = minf(minf(ly, 1.0 - ly) * 8.0, 1.0)
+			var edge_v: float = minf(minf(lx, 1.0 - lx) * 8.0, 1.0)
+			var arch: float = sin((lx if over_h else ly) * PI)
+			var strip_h: float = _lut[((ry * 5 + 3) & NOISE_MASK) * NOISE_SIZE + ((rx * 9 + 7) & NOISE_MASK)]
+			var mask: float = edge_h * edge_v
+			var sh: float = lerpf(0.38, 1.06, mask) * (0.76 + arch * 0.28)
+			var tone: float = (0.04 if over_h else -0.04) + (strip_h - 0.5) * 0.14 + (n - 0.5) * 0.06
+			var r: float = (0.64 + tone) * sh
+			var g: float = (0.47 + tone * 0.85) * sh
+			var b: float = (0.24 + tone * 0.55) * sh
+			hmap[i] = mask * (0.35 + arch * 0.55) + n * 0.10
+			var rv: int = clampi(int((0.68 + (1.0 - mask) * 0.22) * 255.0), 0, 255)
+			col[o] = clampi(int(r * 255.0), 0, 255)
+			col[o + 1] = clampi(int(g * 255.0), 0, 255)
+			col[o + 2] = clampi(int(b * 255.0), 0, 255)
+			col[o + 3] = 255
+			rgh[o] = rv; rgh[o + 1] = rv; rgh[o + 2] = rv; rgh[o + 3] = 255
+
+	return {"albedo": _make_tex(s, s, col), "normal": _sobel_normal_tex(hmap, s, s, 4.0, true), "rough": _make_tex(s, s, rgh)}
+
+
+static func _gen_thatched_roof() -> Dictionary:
+	# Layered warm golden-brown rumbia/ijuk straw thatch for chicken & goat pens
+	var s: int = TEX_SIZE
+	var nf: PackedFloat32Array = _build_noise_field(s, 6, 37, 15, false)
+	var lut: PackedFloat32Array = _lut
+	var col := PackedByteArray(); col.resize(s * s * 4)
+	var rgh := PackedByteArray(); rgh.resize(s * s * 4)
+	var hmap := PackedFloat32Array(); hmap.resize(s * s)
+	var inv_s: float = 1.0 / float(s)
+
+	for y in range(s):
+		var v: float = float(y) * inv_s
+		var ry: float = v * 5.0
+		var row_i: int = int(ry)
+		var lv: float = ry - float(row_i)
+		var lip: float = clampf(lv * 4.5, 0.0, 1.0)
+		var ro: int = y * s
+		var ly: int = ((y >> 1) & NOISE_MASK) * NOISE_SIZE
+		for x in range(s):
+			var i: int = ro + x
+			var o: int = i * 4
+			var n: float = nf[i]
+			var stalk: float = lut[ly + (((x * 3) + row_i * 11) & NOISE_MASK)]
+			var fine: float = lut[((y & NOISE_MASK) * NOISE_SIZE) + ((x * 5 + 17) & NOISE_MASK)]
+			var sh: float = lerpf(0.36, 1.04, lip) * (0.76 + stalk * 0.34)
+			var r: float = (0.58 + stalk * 0.22 + (n - 0.5) * 0.12) * sh
+			var g: float = (0.43 + stalk * 0.17 + (n - 0.5) * 0.10) * sh
+			var b: float = (0.20 + stalk * 0.09 + (n - 0.5) * 0.06) * sh
+			hmap[i] = stalk * 0.55 + fine * 0.22 + lv * 0.25 - (1.0 - lip) * 0.38
+			var rv: int = clampi(int((0.88 + (1.0 - stalk) * 0.08) * 255.0), 0, 255)
 			col[o] = clampi(int(r * 255.0), 0, 255)
 			col[o + 1] = clampi(int(g * 255.0), 0, 255)
 			col[o + 2] = clampi(int(b * 255.0), 0, 255)
@@ -1455,7 +1553,8 @@ static func generate_textures() -> Dictionary:
 	_ensure_lut()
 	var out: Dictionary = {}
 	var names: Array[String] = [
-		"grass", "dirt_road", "roof_genteng", "plaster_wall", "brick_well",
+		"grass", "dirt_road", "roof_genteng", "roof_blue", "roof_green",
+		"woven_bamboo", "thatched_roof", "plaster_wall", "brick_well",
 		"stone_foundation", "wood_plank", "dark_wood", "palm_bark", "tree_bark",
 		"concrete", "corrugated_metal", "mushola_dome", "wrought_iron",
 		"bamboo", "soil_tilled", "pitch_soccer"
@@ -1466,6 +1565,10 @@ static func generate_textures() -> Dictionary:
 			"grass": pack = _gen_grass()
 			"dirt_road": pack = _gen_dirt_road()
 			"roof_genteng": pack = _gen_roof_genteng()
+			"roof_blue": pack = _gen_roof_blue()
+			"roof_green": pack = _gen_roof_green()
+			"woven_bamboo": pack = _gen_woven_bamboo()
+			"thatched_roof": pack = _gen_thatched_roof()
 			"plaster_wall": pack = _gen_plaster_wall()
 			"brick_well": pack = _gen_brick_well()
 			"stone_foundation": pack = _gen_stone_foundation()
@@ -1550,8 +1653,12 @@ static func build_materials() -> Dictionary:
 	var mats: Dictionary = {
 		# Core terrain & village architecture PBRs
 		"grass": make_pbr_mat(t["grass"], t["grass_normal"], t["grass_rough"], Vector3(1.0, 1.0, 1.0), 0.92, 0.0, 1.05),
-		"dirt_road": make_pbr_mat(t["dirt_road"], t["dirt_road_normal"], t["dirt_road_rough"], Vector3(1.0, 1.0, 1.0), 0.90, 0.0, 1.15),
-		"roof_genteng": make_pbr_mat(t["roof_genteng"], t["roof_genteng_normal"], t["roof_genteng_rough"], Vector3(2.0, 2.0, 1.0), 0.76, 0.0, 1.35),
+		"dirt_road": make_pbr_mat(t["dirt_road"], t["dirt_road_normal"], t["dirt_road_rough"], Vector3(1.0, 1.0, 1.0), 0.88, 0.0, 1.15),
+		"roof_genteng": make_pbr_mat(t["roof_genteng"], t["roof_genteng_normal"], t["roof_genteng_rough"], Vector3(2.0, 2.0, 1.0), 0.68, 0.0, 1.35),
+		"roof_blue": make_pbr_mat(t["roof_blue"], t["roof_blue_normal"], t["roof_blue_rough"], Vector3(2.0, 2.0, 1.0), 0.48, 0.06, 1.30),
+		"roof_green": make_pbr_mat(t["roof_green"], t["roof_green_normal"], t["roof_green_rough"], Vector3(2.0, 2.0, 1.0), 0.50, 0.06, 1.30),
+		"woven_bamboo": make_pbr_mat(t["woven_bamboo"], t["woven_bamboo_normal"], t["woven_bamboo_rough"], Vector3(1.8, 1.6, 1.0), 0.72, 0.0, 1.25),
+		"thatched_roof": make_pbr_mat(t["thatched_roof"], t["thatched_roof_normal"], t["thatched_roof_rough"], Vector3(2.0, 1.8, 1.0), 0.92, 0.0, 1.35),
 		"plaster_wall": make_pbr_mat(t["plaster_wall"], t["plaster_wall_normal"], t["plaster_wall_rough"], Vector3(1.6, 1.0, 1.0), 0.88, 0.0, 0.80),
 		"brick_well": make_pbr_mat(t["brick_well"], t["brick_well_normal"], t["brick_well_rough"], Vector3(2.2, 1.4, 1.0), 0.88, 0.0, 1.25),
 		"stone_foundation": make_pbr_mat(t["stone_foundation"], t["stone_foundation_normal"], t["stone_foundation_rough"], Vector3(2.4, 1.5, 1.0), 0.84, 0.0, 1.35),

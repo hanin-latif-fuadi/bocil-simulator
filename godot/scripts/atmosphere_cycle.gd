@@ -32,28 +32,28 @@ const SKY_KEYS: Array[Dictionary] = [
 		"fog_col": Color(0.76, 0.80, 0.74), "fog_d": 0.0032, "night": 0.05, "gold": 0.38, "lamp": 0.0
 	},
 	{
-		"m": 510.0, # 08:30 Pagi segar alami
-		"top": Color(0.14, 0.48, 0.88), "hor": Color(0.62, 0.80, 0.94), "gnd": Color(0.20, 0.30, 0.18),
-		"sun_col": Color(1.00, 0.94, 0.82), "sun_e": 1.16, "amb_e": 0.37,
-		"fog_col": Color(0.66, 0.80, 0.90), "fog_d": 0.0021, "night": 0.0, "gold": 0.08, "lamp": 0.0
+		"m": 510.0, # 08:30 Pagi hangat tajam (reference photo match!)
+		"top": Color(0.14, 0.46, 0.88), "hor": Color(0.68, 0.82, 0.94), "gnd": Color(0.18, 0.28, 0.16),
+		"sun_col": Color(1.00, 0.91, 0.74), "sun_e": 1.34, "amb_e": 0.31,
+		"fog_col": Color(0.68, 0.80, 0.90), "fog_d": 0.0017, "night": 0.0, "gold": 0.18, "lamp": 0.0
 	},
 	{
-		"m": 750.0, # 12:30 Siang tropis
-		"top": Color(0.12, 0.46, 0.86), "hor": Color(0.60, 0.78, 0.93), "gnd": Color(0.21, 0.32, 0.18),
-		"sun_col": Color(1.00, 0.95, 0.86), "sun_e": 1.24, "amb_e": 0.39,
-		"fog_col": Color(0.64, 0.78, 0.90), "fog_d": 0.0019, "night": 0.0, "gold": 0.0, "lamp": 0.0
+		"m": 750.0, # 12:30 Siang tropis cerah
+		"top": Color(0.12, 0.45, 0.87), "hor": Color(0.64, 0.80, 0.94), "gnd": Color(0.20, 0.30, 0.17),
+		"sun_col": Color(1.00, 0.94, 0.82), "sun_e": 1.38, "amb_e": 0.34,
+		"fog_col": Color(0.66, 0.78, 0.90), "fog_d": 0.0016, "night": 0.0, "gold": 0.05, "lamp": 0.0
 	},
 	{
 		"m": 930.0, # 15:30 Sore Golden Hour awal
 		"top": Color(0.20, 0.44, 0.78), "hor": Color(0.94, 0.70, 0.44), "gnd": Color(0.28, 0.28, 0.18),
-		"sun_col": Color(1.00, 0.74, 0.42), "sun_e": 1.02, "amb_e": 0.38,
-		"fog_col": Color(0.86, 0.68, 0.48), "fog_d": 0.0028, "night": 0.0, "gold": 0.75, "lamp": 0.15
+		"sun_col": Color(1.00, 0.74, 0.42), "sun_e": 1.08, "amb_e": 0.34,
+		"fog_col": Color(0.86, 0.68, 0.48), "fog_d": 0.0024, "night": 0.0, "gold": 0.75, "lamp": 0.15
 	},
 	{
 		"m": 1020.0, # 17:00 Sore Golden Hour puncak
 		"top": Color(0.24, 0.30, 0.62), "hor": Color(0.96, 0.54, 0.28), "gnd": Color(0.20, 0.18, 0.12),
-		"sun_col": Color(1.00, 0.58, 0.26), "sun_e": 0.82, "amb_e": 0.30,
-		"fog_col": Color(0.84, 0.54, 0.36), "fog_d": 0.0034, "night": 0.15, "gold": 1.0, "lamp": 0.62
+		"sun_col": Color(1.00, 0.58, 0.26), "sun_e": 0.86, "amb_e": 0.28,
+		"fog_col": Color(0.84, 0.54, 0.36), "fog_d": 0.0032, "night": 0.15, "gold": 1.0, "lamp": 0.62
 	},
 	{
 		"m": 1080.0, # 18:00 Magrib ungu-oranye
@@ -81,8 +81,8 @@ static func setup(parent: Node3D) -> Dictionary:
 	env.background_mode = Environment.BG_SKY
 
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.14, 0.48, 0.88)
-	sky_mat.sky_horizon_color = Color(0.62, 0.80, 0.94)
+	sky_mat.sky_top_color = Color(0.14, 0.46, 0.88)
+	sky_mat.sky_horizon_color = Color(0.68, 0.82, 0.94)
 	sky_mat.sky_curve = 0.16
 	sky_mat.ground_horizon_color = Color(0.56, 0.68, 0.60)
 	sky_mat.ground_bottom_color = Color(0.16, 0.24, 0.14)
@@ -95,11 +95,11 @@ static func setup(parent: Node3D) -> Dictionary:
 	env.sky = sky
 
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_sky_contribution = 0.78
-	env.ambient_light_energy = 0.37
+	env.ambient_light_sky_contribution = 0.82
+	env.ambient_light_energy = 0.31
 
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 0.85
+	env.tonemap_exposure = 0.90
 
 	# Subtle warm cinematic bloom for street lamps, house windows, and CRT glow
 	env.glow_enabled = true
@@ -112,10 +112,10 @@ static func setup(parent: Node3D) -> Dictionary:
 	# Valley atmospheric depth fog
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-	env.fog_light_color = Color(0.68, 0.82, 0.92)
-	env.fog_density = 0.0024
-	env.fog_aerial_perspective = 0.52
-	env.fog_sky_affect = 0.25
+	env.fog_light_color = Color(0.68, 0.80, 0.90)
+	env.fog_density = 0.0018
+	env.fog_aerial_perspective = 0.46
+	env.fog_sky_affect = 0.22
 
 	var world_env := WorldEnvironment.new()
 	world_env.name = "WorldEnvironment"
@@ -124,15 +124,15 @@ static func setup(parent: Node3D) -> Dictionary:
 
 	var sun := DirectionalLight3D.new()
 	sun.name = "SunLight"
-	sun.light_color = Color(1.0, 0.95, 0.84)
-	sun.light_energy = 1.08
+	sun.light_color = Color(1.0, 0.91, 0.74)
+	sun.light_energy = 1.34
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = 130.0
 	sun.directional_shadow_fade_start = 0.82
 	sun.shadow_bias = 0.035
 	sun.shadow_normal_bias = 1.35
-	sun.shadow_blur = 1.4
+	sun.shadow_blur = 1.25
 	sun.rotation_degrees = Vector3(-48.0, -35.0, 0.0)
 	parent.add_child(sun)
 
@@ -184,9 +184,9 @@ static func update_time(ctx: Dictionary, minute: float, elapsed: float) -> Dicti
 
 	var env: Environment = ctx["env"]
 	env.fog_light_color = fog_col
-	env.fog_density = maxf(0.0018, fog_d + mist_wave)
+	env.fog_density = maxf(0.0014, fog_d + mist_wave)
 	env.ambient_light_energy = amb_e
-	env.tonemap_exposure = lerpf(0.84, 0.94, night_f)
+	env.tonemap_exposure = lerpf(0.90, 0.96, night_f)
 
 	# Sun arc during daytime (05:15 -> 18:45), gently shifting to readable moonlight angle at night
 	var sun: DirectionalLight3D = ctx["sun_light"]

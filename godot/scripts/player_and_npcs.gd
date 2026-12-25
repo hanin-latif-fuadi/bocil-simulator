@@ -98,21 +98,27 @@ static func build(parent: Node3D) -> Dictionary:
 	# 3. Sleeping tabby orange cat beside Warung Bu Siti
 	var cat_info: Dictionary = _build_sleeping_cat(root, shadow_mat, mats, Vector2(11.9, 5.8))
 
-	# 4. 3 Roaming kampung chickens with mottled feather PBR maps & flapping wings
-	var chicken_homes: Array[Vector2] = [
-		Vector2(-15.5, -4.8),
-		Vector2(2.6, -1.6),
-		Vector2(-4.5, 19.2),
-	]
-	var chicken_mats: Array[StandardMaterial3D] = [
-		mats["feather_brown"],
-		mats["feather_white"],
-		mats["feather_dark"],
+	# 4. 6 Roaming kampung chickens (3 village road + 3 backyard kandang_ayam pen)
+	var chicken_specs: Array[Dictionary] = [
+		{"home": Vector2(-15.5, -4.8), "mat": mats["feather_brown"], "pen": false},
+		{"home": Vector2(2.6, -1.6), "mat": mats["feather_white"], "pen": false},
+		{"home": Vector2(-4.5, 19.2), "mat": mats["feather_dark"], "pen": false},
+		# Kandang ayam pen area (x: -31.2..-26.8, z: -20.5..-16.2; hut centered -29.0, -19.2)
+		{"home": Vector2(-28.4, -17.3), "mat": mats["feather_white"], "pen": true},
+		{"home": Vector2(-29.8, -17.6), "mat": mats["feather_brown"], "pen": true},
+		{"home": Vector2(-27.6, -16.8), "mat": mats["feather_dark"], "pen": true},
 	]
 	var chickens: Array = []
-	for i in range(chicken_homes.size()):
-		var c_data: Dictionary = _build_chicken(root, shadow_mat, mats, chicken_homes[i], chicken_mats[i], i)
+	for i in range(chicken_specs.size()):
+		var cs: Dictionary = chicken_specs[i]
+		var c_data: Dictionary = _build_chicken(root, shadow_mat, mats, cs["home"], cs["mat"], i, bool(cs["pen"]))
 		chickens.append(c_data)
+
+	# 4b. 2 Cute 3D goats (kambing) inside kandang_kambing front pen (x: -17.4..-13.6, z: -20.2..-17.6)
+	var goats: Array = [
+		_build_goat(root, shadow_mat, mats, Vector2(-16.1, -18.8), 0.55, mats["goat_white"], mats["goat_cream_patch"], 0),
+		_build_goat(root, shadow_mat, mats, Vector2(-14.7, -19.2), -0.65, mats["goat_brown"], mats["goat_white"], 1),
+	]
 
 	# 5. Kickable stitched-leather soccer ball at Lapangan Bola
 	var ball_bundle: Dictionary = _build_soccer_ball(root, shadow_mat, mats["soccer_ball"])
@@ -132,6 +138,7 @@ static func build(parent: Node3D) -> Dictionary:
 	var state_holder := {
 		"cat": cat_info,
 		"chickens": chickens,
+		"goats": goats,
 		"ball": ball_mesh,
 		"ball_shadow": ball_shadow,
 		"npcs": npcs,
@@ -152,6 +159,7 @@ static func build(parent: Node3D) -> Dictionary:
 		"player_parts": player_parts,
 		"npcs": npcs,
 		"chickens": chickens,
+		"goats": goats,
 		"ball": ball_mesh,
 		"fireflies": fireflies_root,
 		"target_ring": target_ring,
@@ -336,18 +344,46 @@ static func _tick_ambient(
 				var peck_wave: float = maxf(0.0, sin(elapsed * 7.8 + ph))
 				c_head.rotation.x = -0.84 * peck_wave
 			if c_timer <= 0.0:
-				var angle: float = randf() * TAU
-				var rad: float = randf_range(1.5, 4.6)
-				var next_t: Vector2 = home + Vector2(cos(angle), sin(angle)) * rad
-				if TerrainData.river_distance(next_t.x, next_t.y) < 6.5:
-					next_t = home
-				c["target"] = next_t
+				if bool(c.get("in_pen", false)):
+					c["target"] = Vector2(randf_range(-30.7, -27.3), randf_range(-18.0, -16.5))
+				else:
+					var angle: float = randf() * TAU
+					var rad: float = randf_range(1.5, 4.6)
+					var next_t: Vector2 = home + Vector2(cos(angle), sin(angle)) * rad
+					if TerrainData.river_distance(next_t.x, next_t.y) < 6.5:
+						next_t = home
+					c["target"] = next_t
 				c["state"] = "walk"
 				c["timer"] = randf_range(2.2, 5.0)
 
 		var cy: float = TerrainData.get_walk_height(pos.x, pos.y)
 		c_node.position = Vector3(pos.x, cy, pos.y)
 		c_node.rotation.y = yaw
+
+	# 3b. Goats grazing, head-nodding, ear-twitching & tail-wagging inside kandang_kambing
+	var goats: Array = h.get("goats", [])
+	for g_var in goats:
+		var g: Dictionary = g_var
+		var g_body: Node3D = g.get("body", null)
+		var g_head: Node3D = g.get("head", null)
+		var g_ear_l: Node3D = g.get("ear_l", null)
+		var g_ear_r: Node3D = g.get("ear_r", null)
+		var g_tail: Node3D = g.get("tail", null)
+		var g_ph: float = float(g.get("phase", 0.0))
+		if g_body:
+			var gbr: float = sin(elapsed * 1.7 + g_ph) * 0.025
+			g_body.scale = Vector3(1.0 + gbr * 0.3, 1.0 + gbr, 1.0 + gbr * 0.3)
+		if g_head:
+			# Alternate gently between grazing down and looking up cheerfully
+			var graze: float = clampf(sin(elapsed * 0.55 + g_ph) * 1.2 + 0.15, -0.2, 1.0)
+			g_head.rotation.x = lerpf(0.05, -0.68, graze) + sin(elapsed * 3.8 + g_ph) * 0.045 * graze
+			g_head.rotation.y = sin(elapsed * 0.72 + g_ph * 1.5) * 0.22
+		if g_ear_l:
+			g_ear_l.rotation.z = 0.55 + sin(elapsed * 4.2 + g_ph) * 0.08
+		if g_ear_r:
+			g_ear_r.rotation.z = -0.55 - sin(elapsed * 4.2 + g_ph + 0.6) * 0.08
+		if g_tail:
+			g_tail.rotation.y = sin(elapsed * 5.1 + g_ph) * 0.35
 
 	# 4. Soccer ball gentle kick proximity + slope rolling physics
 	var ball: MeshInstance3D = h["ball"]
@@ -865,8 +901,8 @@ static func _build_actor_materials() -> Dictionary:
 	m["skin_medium"] = _make_pbr_mat(s_med["albedo"], s_med["normal"], 0.68, 0.35)
 	m["skin_tan"] = _make_pbr_mat(s_tan["albedo"], s_tan["normal"], 0.70, 0.35)
 
-	# Woven fabrics
-	var t_red: Dictionary = _gen_weave_pair(Color("#d63a2f"), Color("#a8261e"), 21, 4)
+	# Woven fabrics (boosted Bocil red shirt for crisp pop over sandy courtyard)
+	var t_red: Dictionary = _gen_weave_pair(Color("#e63529"), Color("#b32018"), 21, 4)
 	var t_blue: Dictionary = _gen_weave_pair(Color("#2a6ec4"), Color("#1b4a8c"), 22, 4)
 	var t_green: Dictionary = _gen_weave_pair(Color("#389648"), Color("#256931"), 23, 4)
 	var t_koko: Dictionary = _gen_weave_pair(Color("#f4f0e6"), Color("#d1c29b"), 24, 4, 3)
@@ -878,7 +914,7 @@ static func _build_actor_materials() -> Dictionary:
 	var t_cap: Dictionary = _gen_weave_pair(Color("#c94232"), Color("#8f2c20"), 30, 4)
 	var t_peci: Dictionary = _gen_weave_pair(Color("#19191e"), Color("#302d28"), 31, 3)
 
-	m["shirt_red"] = _make_pbr_mat(t_red["albedo"], t_red["normal"], 0.80, 0.55, Vector3(2, 2, 1))
+	m["shirt_red"] = _make_pbr_mat(t_red["albedo"], t_red["normal"], 0.78, 0.55, Vector3(2, 2, 1))
 	m["shirt_blue"] = _make_pbr_mat(t_blue["albedo"], t_blue["normal"], 0.78, 0.55, Vector3(2, 2, 1))
 	m["shirt_green"] = _make_pbr_mat(t_green["albedo"], t_green["normal"], 0.80, 0.55, Vector3(2, 2, 1))
 	m["koko_white"] = _make_pbr_mat(t_koko["albedo"], t_koko["normal"], 0.76, 0.50, Vector3(1, 1, 1))
@@ -890,15 +926,15 @@ static func _build_actor_materials() -> Dictionary:
 	m["cap_red"] = _make_pbr_mat(t_cap["albedo"], t_cap["normal"], 0.80, 0.55)
 	m["peci"] = _make_pbr_mat(t_peci["albedo"], t_peci["normal"], 0.90, 0.45)
 
-	# Hair, backpack, shoes
+	# Hair, backpack (bright golden-yellow for instant figure-ground readability), shoes
 	var hr: Dictionary = _gen_hair_tex()
-	var bg: Dictionary = _gen_canvas_bag_tex(Color("#f2c230"), Color("#c49014"))
-	var bg_d: Dictionary = _gen_canvas_bag_tex(Color("#d49e19"), Color("#9e700c"))
+	var bg: Dictionary = _gen_canvas_bag_tex(Color("#ffca28"), Color("#d49611"))
+	var bg_d: Dictionary = _gen_canvas_bag_tex(Color("#dca116"), Color("#a67308"))
 	var sh_l: Dictionary = _gen_leather_tex(Color("#38261d"), 41)
 	var sh_sole: Dictionary = _gen_leather_tex(Color("#ece8dc"), 42)
 	m["hair"] = _make_pbr_mat(hr["albedo"], hr["normal"], 0.58, 0.72)
-	m["bag"] = _make_pbr_mat(bg["albedo"], bg["normal"], 0.78, 0.70)
-	m["bag_dark"] = _make_pbr_mat(bg_d["albedo"], bg_d["normal"], 0.82, 0.65)
+	m["bag"] = _make_pbr_mat(bg["albedo"], bg["normal"], 0.76, 0.70)
+	m["bag_dark"] = _make_pbr_mat(bg_d["albedo"], bg_d["normal"], 0.80, 0.65)
 	m["shoe"] = _make_pbr_mat(sh_l["albedo"], sh_l["normal"], 0.62, 0.60)
 	m["sole"] = _make_pbr_mat(sh_sole["albedo"], sh_sole["normal"], 0.76, 0.45)
 	m["sock"] = m["collar"]
@@ -910,13 +946,18 @@ static func _build_actor_materials() -> Dictionary:
 	m["gold_trim"] = _make_mat(Color("#e0b84c"), 0.42)
 	m["beard"] = _make_pbr_mat(hr["albedo"], hr["normal"], 0.78, 0.85)
 
-	# Animals: chickens & tabby cat
+	# Animals: chickens, tabby cat & goats (kambing)
 	var f_br: Dictionary = _gen_feather_tex(Color("#a85226"), Color("#7d3816"), Color("#d69158"), 51)
 	var f_wh: Dictionary = _gen_feather_tex(Color("#ece3d2"), Color("#cfc1a8"), Color("#a89173"), 52)
 	var f_dk: Dictionary = _gen_feather_tex(Color("#543622"), Color("#362013"), Color("#b86b35"), 53)
 	var cat_t: Dictionary = _gen_cat_tabby_tex()
 	var comb_t: Dictionary = _gen_leather_tex(Color("#d93228"), 61)
 	var beak_t: Dictionary = _gen_leather_tex(Color("#e8ad28"), 62)
+	var g_wh: Dictionary = _gen_leather_tex(Color("#f4efe4"), 71)
+	var g_cr: Dictionary = _gen_leather_tex(Color("#d9c7a8"), 72)
+	var g_br: Dictionary = _gen_leather_tex(Color("#7a5133"), 73)
+	var g_horn: Dictionary = _gen_leather_tex(Color("#b8a88d"), 74)
+	var g_hoof: Dictionary = _gen_leather_tex(Color("#2f2620"), 75)
 
 	m["feather_brown"] = _make_pbr_mat(f_br["albedo"], f_br["normal"], 0.86, 0.82, Vector3(2, 2, 1))
 	m["feather_white"] = _make_pbr_mat(f_wh["albedo"], f_wh["normal"], 0.86, 0.80, Vector3(2, 2, 1))
@@ -926,6 +967,11 @@ static func _build_actor_materials() -> Dictionary:
 	m["cat_pink"] = _make_mat(Color("#e3a39b"), 0.85)
 	m["comb"] = _make_pbr_mat(comb_t["albedo"], comb_t["normal"], 0.62, 0.65)
 	m["beak"] = _make_pbr_mat(beak_t["albedo"], beak_t["normal"], 0.55, 0.45)
+	m["goat_white"] = _make_pbr_mat(g_wh["albedo"], g_wh["normal"], 0.90, 0.85, Vector3(2, 2, 1))
+	m["goat_cream_patch"] = _make_pbr_mat(g_cr["albedo"], g_cr["normal"], 0.90, 0.85, Vector3(2, 2, 1))
+	m["goat_brown"] = _make_pbr_mat(g_br["albedo"], g_br["normal"], 0.90, 0.85, Vector3(2, 2, 1))
+	m["goat_horn"] = _make_pbr_mat(g_horn["albedo"], g_horn["normal"], 0.62, 0.70)
+	m["goat_hoof"] = _make_pbr_mat(g_hoof["albedo"], g_hoof["normal"], 0.58, 0.50)
 
 	# Soccer ball
 	m["soccer_ball"] = _gen_soccer_ball_mat()
@@ -1308,7 +1354,8 @@ static func _build_chicken(
 	mats: Dictionary,
 	home: Vector2,
 	feather_mat: Material,
-	index: int
+	index: int,
+	in_pen: bool = false
 ) -> Dictionary:
 	var root := Node3D.new()
 	root.name = "Chicken_%d" % index
@@ -1353,6 +1400,7 @@ static func _build_chicken(
 	_add_sphere(head, 0.016, Vector3(-0.068, 0.105, -0.075), eye_mat)
 	_add_sphere(head, 0.016, Vector3(0.068, 0.105, -0.075), eye_mat)
 
+	var init_target: Vector2 = Vector2(randf_range(-30.7, -27.3), randf_range(-18.0, -16.5)) if in_pen else (home + Vector2(1.8, 0.6))
 	return {
 		"node": root,
 		"head": head,
@@ -1360,12 +1408,103 @@ static func _build_chicken(
 		"wing_r": wing_r,
 		"pos": home,
 		"home": home,
-		"target": home + Vector2(1.8, 0.6),
+		"target": init_target,
 		"yaw": randf() * TAU,
-		"speed": randf_range(0.85, 1.25),
+		"speed": randf_range(0.55, 0.90) if in_pen else randf_range(0.85, 1.25),
 		"state": "walk",
 		"timer": randf_range(1.2, 3.5),
 		"phase": float(index) * 2.1,
+		"in_pen": in_pen,
+	}
+
+
+static func _build_goat(
+	parent: Node3D,
+	shadow_mat: StandardMaterial3D,
+	mats: Dictionary,
+	pos_xz: Vector2,
+	yaw: float,
+	coat_mat: Material,
+	patch_mat: Material,
+	index: int
+) -> Dictionary:
+	var root := Node3D.new()
+	root.name = "Goat_%d" % index
+	root.position = Vector3(pos_xz.x, TerrainData.get_walk_height(pos_xz.x, pos_xz.y), pos_xz.y)
+	root.rotation.y = yaw
+	parent.add_child(root)
+
+	_add_shadow_plane(root, shadow_mat, 1.28)
+
+	var horn_mat: Material = mats["goat_horn"]
+	var hoof_mat: Material = mats["goat_hoof"]
+	var eye_mat: Material = mats["eye"]
+	var nose_mat: Material = mats["cat_pink"]
+
+	# 4 slender legs with dark hooves
+	var leg_coords: Array[Vector3] = [
+		Vector3(-0.14, 0.22, -0.24),
+		Vector3(0.14, 0.22, -0.24),
+		Vector3(-0.14, 0.22, 0.24),
+		Vector3(0.14, 0.22, 0.24),
+	]
+	for lc in leg_coords:
+		_add_capsule(root, 0.044, 0.36, lc, coat_mat)
+		_add_cyl(root, 0.044, 0.048, 0.065, Vector3(lc.x, 0.032, lc.z), hoof_mat)
+
+	# Body pivot for gentle breathing
+	var body := Node3D.new()
+	body.position = Vector3(0.0, 0.48, 0.0)
+	root.add_child(body)
+	_add_capsule(body, 0.21, 0.78, Vector3(0.0, 0.0, 0.0), coat_mat, Vector3(0.95, 0.96, 1.0), Vector3(PI * 0.5, 0.0, 0.0))
+	# Cute coat patch over saddle/back
+	_add_sphere(body, 0.215, Vector3(0.02, 0.04, 0.04), patch_mat, Vector3(0.96, 0.86, 1.15))
+
+	# Small upward-curling tail (+Z back)
+	var tail := Node3D.new()
+	tail.position = Vector3(0.0, 0.14, 0.39)
+	body.add_child(tail)
+	_add_capsule(tail, 0.032, 0.16, Vector3(0.0, 0.05, 0.05), patch_mat, Vector3.ONE, Vector3(-0.65, 0.0, 0.0))
+
+	# Articulated neck & head pivot (-Z forward)
+	var head := Node3D.new()
+	head.position = Vector3(0.0, 0.10, -0.34)
+	body.add_child(head)
+	# Neck
+	_add_capsule(head, 0.105, 0.32, Vector3(0.0, 0.14, -0.06), coat_mat, Vector3.ONE, Vector3(0.45, 0.0, 0.0))
+	# Cranium & muzzle
+	_add_sphere(head, 0.145, Vector3(0.0, 0.26, -0.15), coat_mat, Vector3(0.88, 0.92, 1.18))
+	_add_capsule(head, 0.075, 0.18, Vector3(0.0, 0.21, -0.26), patch_mat, Vector3(0.92, 0.82, 1.0), Vector3(PI * 0.48, 0.0, 0.0))
+	_add_sphere(head, 0.032, Vector3(0.0, 0.20, -0.34), nose_mat, Vector3(1.1, 0.72, 0.75))
+	# Cute chin beard tuft
+	_add_cyl(head, 0.036, 0.008, 0.11, Vector3(0.0, 0.11, -0.27), patch_mat)
+	# Eyes
+	_add_sphere(head, 0.022, Vector3(-0.095, 0.285, -0.20), eye_mat)
+	_add_sphere(head, 0.022, Vector3(0.095, 0.285, -0.20), eye_mat)
+	# Little curved horns
+	var hl: MeshInstance3D = _add_cyl(head, 0.008, 0.026, 0.15, Vector3(-0.055, 0.39, -0.11), horn_mat)
+	hl.rotation = Vector3(-0.55, 0.0, 0.18)
+	var hr: MeshInstance3D = _add_cyl(head, 0.008, 0.026, 0.15, Vector3(0.055, 0.39, -0.11), horn_mat)
+	hr.rotation = Vector3(-0.55, 0.0, -0.18)
+	# Floppy ears
+	var ear_l := Node3D.new()
+	ear_l.position = Vector3(-0.11, 0.30, -0.13)
+	head.add_child(ear_l)
+	_add_capsule(ear_l, 0.028, 0.15, Vector3(-0.06, -0.02, 0.01), patch_mat, Vector3(1.1, 1.0, 0.5), Vector3(0.15, 0.0, 0.95))
+
+	var ear_r := Node3D.new()
+	ear_r.position = Vector3(0.11, 0.30, -0.13)
+	head.add_child(ear_r)
+	_add_capsule(ear_r, 0.028, 0.15, Vector3(0.06, -0.02, 0.01), patch_mat, Vector3(1.1, 1.0, 0.5), Vector3(0.15, 0.0, -0.95))
+
+	return {
+		"node": root,
+		"body": body,
+		"head": head,
+		"ear_l": ear_l,
+		"ear_r": ear_r,
+		"tail": tail,
+		"phase": float(index) * 2.4 + 0.5,
 	}
 
 

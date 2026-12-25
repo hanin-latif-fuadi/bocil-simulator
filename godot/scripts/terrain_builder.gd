@@ -311,10 +311,10 @@ static func _build_roads(parent: Node3D, mats: Dictionary) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = "VillageDirtRoads"
 	mi.mesh = mesh
-	var road_mat: StandardMaterial3D = _get_mat(mats, "dirt_road", Color(0.71, 0.58, 0.41), 0.90).duplicate()
-	road_mat.albedo_color = Color(1.06, 1.03, 0.98)
+	var road_mat: StandardMaterial3D = _get_mat(mats, "dirt_road", Color(0.84, 0.63, 0.42), 0.88).duplicate()
+	road_mat.albedo_color = Color(1.04, 1.00, 0.94)
 	road_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	road_mat.roughness = 0.90
+	road_mat.roughness = 0.88
 	mi.material_override = road_mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
@@ -371,6 +371,7 @@ static func _build_river(parent: Node3D, mats: Dictionary) -> Dictionary:
 		st.set_uv(Vector2(0.0, v1))
 		st.add_vertex(c)
 
+	st.generate_tangents()
 	var water_mat := StandardMaterial3D.new()
 	water_mat.albedo_color = Color(0.16, 0.54, 0.66, 0.84)
 	water_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -643,18 +644,19 @@ static func _build_sawah_water(parent: Node3D, mats: Dictionary) -> StandardMate
 				bund_st.add_vertex(t2)
 
 	var sw_mat := StandardMaterial3D.new()
-	sw_mat.albedo_color = Color(0.28, 0.46, 0.34, 0.62)
+	sw_mat.albedo_color = Color(0.24, 0.50, 0.56, 0.72)
 	sw_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	sw_mat.roughness = 0.07
-	sw_mat.metallic = 0.18
+	sw_mat.roughness = 0.06
+	sw_mat.metallic = 0.22
 	sw_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var wn: Texture2D = _get_tex(mats, "water_normal")
 	if wn != null:
 		sw_mat.normal_enabled = true
 		sw_mat.normal_texture = wn
-		sw_mat.normal_scale = 0.40
+		sw_mat.normal_scale = 0.26
 
 	if has_pool:
+		st.generate_tangents()
 		var sw_mi := MeshInstance3D.new()
 		sw_mi.name = "SawahWater"
 		sw_mi.mesh = st.commit()
@@ -743,6 +745,213 @@ static func _build_mountain_mist(parent: Node3D) -> Node3D:
 	return mist_root
 
 
+static func _build_courtyard_aprons(parent: Node3D, mats: Dictionary) -> Node3D:
+	var root := Node3D.new()
+	root.name = "CourtyardAprons"
+	parent.add_child(root)
+
+	var apron_defs: Array[Dictionary] = [
+		{"id": "rumah", "cx": -22.0, "cz": -14.0, "rx": 11.4, "rz": 8.6},
+		{"id": "kebun", "cx": -8.0, "cz": -15.5, "rx": 8.4, "rz": 7.4},
+		{"id": "warung", "cx": 8.0, "cz": 10.0, "rx": 8.2, "rz": 7.2},
+		{"id": "ps", "cx": 28.0, "cz": 11.0, "rx": 7.8, "rz": 6.8}
+	]
+
+	var mat: StandardMaterial3D = _get_mat(mats, "dirt_road", Color(0.84, 0.63, 0.42), 0.88).duplicate()
+	mat.albedo_color = Color(1.04, 0.99, 0.92)
+	mat.uv1_scale = Vector3(1.0, 1.0, 1.0)
+	mat.roughness = 0.90
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+
+	var segs: int = 28
+	var uv_s: float = 0.14
+
+	for ad in apron_defs:
+		var cx: float = float(ad.cx)
+		var cz: float = float(ad.cz)
+		var rx: float = float(ad.rx)
+		var rz: float = float(ad.rz)
+		var pad_y: float = TerrainData.get_pad_height(str(ad.id))
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+		var center_v := Vector3(cx, pad_y + 0.10, cz)
+		var inner_ring: Array[Vector3] = []
+		var skirt_ring: Array[Vector3] = []
+		for i in range(segs):
+			var ang: float = float(i) / float(segs) * TAU
+			var wobble: float = 1.0 + sin(ang * 3.0 + cx * 0.3) * 0.06 + cos(ang * 5.0 - cz * 0.2) * 0.035
+			var ix: float = cx + cos(ang) * rx * 0.84 * wobble
+			var iz: float = cz + sin(ang) * rz * 0.84 * wobble
+			var iy: float = maxf(pad_y + 0.095, TerrainData.get_height(ix, iz) + 0.095)
+			inner_ring.append(Vector3(ix, iy, iz))
+
+			var sx: float = cx + cos(ang) * rx * 1.04 * wobble
+			var sz: float = cz + sin(ang) * rz * 1.04 * wobble
+			var sy: float = TerrainData.get_height(sx, sz) - 0.24
+			skirt_ring.append(Vector3(sx, sy, sz))
+
+		for i in range(segs):
+			var ni: int = (i + 1) % segs
+			var p0: Vector3 = inner_ring[i]
+			var p1: Vector3 = inner_ring[ni]
+			var s0: Vector3 = skirt_ring[i]
+			var s1: Vector3 = skirt_ring[ni]
+
+			# Top fan (Godot CW winding pointing +Y)
+			st.set_normal(Vector3.UP)
+			st.set_uv(Vector2(center_v.x * uv_s, center_v.z * uv_s))
+			st.add_vertex(center_v)
+			st.set_normal(Vector3.UP)
+			st.set_uv(Vector2(p0.x * uv_s, p0.z * uv_s))
+			st.add_vertex(p0)
+			st.set_normal(Vector3.UP)
+			st.set_uv(Vector2(p1.x * uv_s, p1.z * uv_s))
+			st.add_vertex(p1)
+
+			# Beveled outer skirt tucked neatly beneath surrounding grass
+			st.set_normal(Vector3.UP)
+			st.set_uv(Vector2(p0.x * uv_s, p0.z * uv_s))
+			st.add_vertex(p0)
+			st.set_normal(Vector3.UP)
+			st.set_uv(Vector2(s0.x * uv_s, s0.z * uv_s))
+			st.add_vertex(s0)
+			st.set_normal(Vector3.UP)
+			st.set_uv(Vector2(p1.x * uv_s, p1.z * uv_s))
+			st.add_vertex(p1)
+
+			st.set_normal(Vector3.UP)
+			st.set_uv(Vector2(p1.x * uv_s, p1.z * uv_s))
+			st.add_vertex(p1)
+			st.set_normal(Vector3.UP)
+			st.set_uv(Vector2(s0.x * uv_s, s0.z * uv_s))
+			st.add_vertex(s0)
+			st.set_normal(Vector3.UP)
+			st.set_uv(Vector2(s1.x * uv_s, s1.z * uv_s))
+			st.add_vertex(s1)
+
+		st.generate_tangents()
+		var mi := MeshInstance3D.new()
+		mi.name = "Apron_" + str(ad.id)
+		mi.mesh = st.commit()
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(mi)
+
+	return root
+
+
+static func _build_backyard_sawah(parent: Node3D, sawah_water_mat: StandardMaterial3D, mats: Dictionary) -> Node3D:
+	# 3 terraced reflective rice paddy plots directly behind rumah & kebun (visible from hero camera!)
+	var root := Node3D.new()
+	root.name = "BackyardSawahPlots"
+	parent.add_child(root)
+
+	var plot_defs: Array[Dictionary] = [
+		{"cx": -26.0, "cz": -30.5, "w": 8.2, "d": 6.4},
+		{"cx": -16.2, "cz": -31.2, "w": 8.6, "d": 6.6},
+		{"cx": -6.2, "cz": -30.2, "w": 8.2, "d": 6.4}
+	]
+
+	var bund_mat := StandardMaterial3D.new()
+	bund_mat.albedo_color = Color(0.32, 0.44, 0.20)
+	bund_mat.roughness = 0.94
+	var grass_src: StandardMaterial3D = _get_mat(mats, "grass", Color(0.32, 0.48, 0.20), 0.92)
+	if grass_src.normal_enabled and grass_src.normal_texture != null:
+		bund_mat.normal_enabled = true
+		bund_mat.normal_texture = grass_src.normal_texture
+		bund_mat.normal_scale = 0.75
+
+	var mud_mat := StandardMaterial3D.new()
+	mud_mat.albedo_color = Color(0.24, 0.22, 0.16)
+	mud_mat.roughness = 0.96
+
+	var water_st := SurfaceTool.new()
+	water_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	for pi in range(plot_defs.size()):
+		var pd: Dictionary = plot_defs[pi]
+		var cx: float = float(pd.cx)
+		var cz: float = float(pd.cz)
+		var hw: float = float(pd.w) * 0.5
+		var hd: float = float(pd.d) * 0.5
+
+		# Sample corners so water sits flat & retaining bund walls sink solidly into the north slope
+		var h0: float = TerrainData.get_height(cx - hw, cz - hd)
+		var h1: float = TerrainData.get_height(cx + hw, cz - hd)
+		var h2: float = TerrainData.get_height(cx - hw, cz + hd)
+		var h3: float = TerrainData.get_height(cx + hw, cz + hd)
+		var hc: float = TerrainData.get_height(cx, cz)
+		var wy: float = maxf(hc, (h0 + h1 + h2 + h3) * 0.25) + 0.16
+		var min_h: float = minf(minf(h0, h1), minf(h2, h3))
+		var bund_top: float = wy + 0.22
+		var bund_bot: float = min_h - 1.35
+		var bund_h: float = maxf(bund_top - bund_bot, 0.9)
+		var bund_cy: float = bund_bot + bund_h * 0.5
+		var bw: float = 0.42
+
+		# Water quad (CW outward pointing +Y)
+		var a := Vector3(cx - hw, wy, cz - hd)
+		var b := Vector3(cx + hw, wy, cz - hd)
+		var c := Vector3(cx - hw, wy, cz + hd)
+		var d := Vector3(cx + hw, wy, cz + hd)
+		var u0: float = float(pi) * 0.5
+		water_st.set_normal(Vector3.UP)
+		water_st.set_uv(Vector2(u0, 0.0))
+		water_st.add_vertex(a)
+		water_st.set_normal(Vector3.UP)
+		water_st.set_uv(Vector2(u0 + 1.0, 0.0))
+		water_st.add_vertex(b)
+		water_st.set_normal(Vector3.UP)
+		water_st.set_uv(Vector2(u0, 1.0))
+		water_st.add_vertex(c)
+		water_st.set_normal(Vector3.UP)
+		water_st.set_uv(Vector2(u0 + 1.0, 0.0))
+		water_st.add_vertex(b)
+		water_st.set_normal(Vector3.UP)
+		water_st.set_uv(Vector2(u0 + 1.0, 1.0))
+		water_st.add_vertex(d)
+		water_st.set_normal(Vector3.UP)
+		water_st.set_uv(Vector2(u0, 1.0))
+		water_st.add_vertex(c)
+
+		# Submerged muddy bed so reflective water looks rich and deep
+		var bed_mesh := BoxMesh.new()
+		bed_mesh.size = Vector3(float(pd.w), 0.16, float(pd.d))
+		var bed := MeshInstance3D.new()
+		bed.mesh = bed_mesh
+		bed.material_override = mud_mat
+		bed.position = Vector3(cx, wy - 0.18, cz)
+		bed.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(bed)
+
+		# 4 tidy grass/earth pematang retaining bund walls
+		var bund_specs: Array = [
+			[Vector3(cx, bund_cy, cz - hd - bw * 0.3), Vector3(float(pd.w) + bw * 1.4, bund_h, bw)],
+			[Vector3(cx, bund_cy, cz + hd + bw * 0.3), Vector3(float(pd.w) + bw * 1.4, bund_h, bw)],
+			[Vector3(cx - hw - bw * 0.3, bund_cy, cz), Vector3(bw, bund_h, float(pd.d) + bw * 0.8)],
+			[Vector3(cx + hw + bw * 0.3, bund_cy, cz), Vector3(bw, bund_h, float(pd.d) + bw * 0.8)]
+		]
+		for bs in bund_specs:
+			var bm := BoxMesh.new()
+			bm.size = bs[1]
+			var bmi := MeshInstance3D.new()
+			bmi.mesh = bm
+			bmi.material_override = bund_mat
+			bmi.position = bs[0]
+			root.add_child(bmi)
+
+	water_st.generate_tangents()
+	var wmi := MeshInstance3D.new()
+	wmi.name = "BackyardSawahWater"
+	wmi.mesh = water_st.commit()
+	wmi.material_override = sawah_water_mat
+	wmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(wmi)
+
+	return root
+
+
 ## Public entry point called by main.gd.
 static func build(parent: Node3D, mats: Dictionary) -> Dictionary:
 	var root := Node3D.new()
@@ -751,10 +960,12 @@ static func build(parent: Node3D, mats: Dictionary) -> Dictionary:
 
 	var terrain_mesh: MeshInstance3D = _build_terrain_mesh(root, mats)
 	_build_roads(root, mats)
+	_build_courtyard_aprons(root, mats)
 	var river: Dictionary = _build_river(root, mats)
 	var bridge_nodes: Array[Node3D] = _build_bridges(root, mats)
 	_build_soccer_pitch(root, mats)
 	var sawah_water_mat: StandardMaterial3D = _build_sawah_water(root, mats)
+	_build_backyard_sawah(root, sawah_water_mat, mats)
 	var mist_root: Node3D = _build_mountain_mist(root)
 
 	return {

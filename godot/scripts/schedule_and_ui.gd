@@ -287,12 +287,20 @@ func update_hud(state: Dictionary, nearest_loc: Dictionary, screen_labels_data: 
 			var open_now: bool = bool(item.get("is_open", true))
 			var icon_s: String = str(item.get("icon", ""))
 			var name_s: String = str(item.get("name", id_s))
-			var dot: String = "🟢" if open_now else "⚪"
+			var dot: String = "●"
 			btn.text = "%s %s %s" % [dot, icon_s, name_s]
-			btn.add_theme_stylebox_override(
-				"normal",
-				_make_style_panel(Color(1.0, 0.965, 0.89, 0.92) if open_now else Color(0.86, 0.83, 0.79, 0.78), COL_GREEN if open_now else COL_GRAY_CLOSED, 10, 2)
+			btn.add_theme_font_size_override("font_size", 10)
+			var label_sb := _make_style_panel(
+				Color(1.0, 0.98, 0.93, 0.84) if open_now else Color(0.89, 0.86, 0.81, 0.72),
+				Color(0.30, 0.55, 0.22, 0.82) if open_now else Color(0.55, 0.52, 0.48, 0.72),
+				9, 1
 			)
+			label_sb.content_margin_left = 7
+			label_sb.content_margin_right = 7
+			label_sb.content_margin_top = 3
+			label_sb.content_margin_bottom = 3
+			label_sb.shadow_size = 2
+			btn.add_theme_stylebox_override("normal", label_sb)
 			btn.add_theme_color_override("font_color", COL_TEXT if open_now else Color("#4f4942"))
 			var sz: Vector2 = btn.get_combined_minimum_size()
 			btn.size = sz
@@ -460,44 +468,46 @@ func _build_ui() -> void:
 func _build_top_hud() -> void:
 	var bar_margin := MarginContainer.new()
 	bar_margin.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	bar_margin.add_theme_constant_override("margin_left", 10)
-	bar_margin.add_theme_constant_override("margin_right", 10)
-	bar_margin.add_theme_constant_override("margin_top", 8)
+	bar_margin.add_theme_constant_override("margin_left", 8)
+	bar_margin.add_theme_constant_override("margin_right", 8)
+	bar_margin.add_theme_constant_override("margin_top", 6)
 	bar_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud_layer.add_child(bar_margin)
 
 	var top_hbox := HBoxContainer.new()
-	top_hbox.add_theme_constant_override("separation", 8)
+	top_hbox.add_theme_constant_override("separation", 6)
 	top_hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar_margin.add_child(top_hbox)
 
+	var hud_bg := Color(1.0, 0.975, 0.92, 0.86)
+
 	# Left: Time & Speed Panel
 	var time_panel := PanelContainer.new()
-	time_panel.add_theme_stylebox_override("panel", _make_style_panel(COL_CREAM, COL_WOOD, 12, 2))
+	time_panel.add_theme_stylebox_override("panel", _make_style_panel(hud_bg, Color(0.35, 0.22, 0.13, 0.82), 11, 1))
 	time_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	top_hbox.add_child(time_panel)
 
 	var t_hbox := HBoxContainer.new()
-	t_hbox.add_theme_constant_override("separation", 8)
+	t_hbox.add_theme_constant_override("separation", 6)
 	time_panel.add_child(t_hbox)
 
 	var clock_vbox := VBoxContainer.new()
-	clock_vbox.add_theme_constant_override("separation", 0)
+	clock_vbox.add_theme_constant_override("separation", -1)
 	t_hbox.add_child(clock_vbox)
 
-	_day_label = _make_label("Hari 1 • Senin", 11, COL_MUTED)
+	_day_label = _make_label("Hari 1 • Senin", 10, COL_MUTED)
 	clock_vbox.add_child(_day_label)
 
 	var c_row := HBoxContainer.new()
-	c_row.add_theme_constant_override("separation", 6)
+	c_row.add_theme_constant_override("separation", 5)
 	clock_vbox.add_child(c_row)
-	_clock_label = _make_label("06:00", 17, COL_WOOD_DARK)
+	_clock_label = _make_label("06:00", 15, COL_WOOD_DARK)
 	c_row.add_child(_clock_label)
-	_phase_label = _make_label("Pagi", 12, COL_TERRACOTTA)
+	_phase_label = _make_label("Pagi", 11, COL_TERRACOTTA)
 	c_row.add_child(_phase_label)
 
 	var spd_hbox := HBoxContainer.new()
-	spd_hbox.add_theme_constant_override("separation", 4)
+	spd_hbox.add_theme_constant_override("separation", 3)
 	t_hbox.add_child(spd_hbox)
 	var speeds: Array = [
 		{"mul": 0.0, "label": "⏸", "tip": "Jeda waktu"},
@@ -510,9 +520,9 @@ func _build_top_hud() -> void:
 		var sbtn := Button.new()
 		sbtn.text = str(sp["label"])
 		sbtn.tooltip_text = str(sp["tip"])
-		sbtn.custom_minimum_size = Vector2(34, 30)
-		sbtn.add_theme_font_size_override("font_size", 11)
-		sbtn.add_theme_stylebox_override("normal", _make_style_btn(COL_CREAM_ALT, COL_WOOD, 8))
+		sbtn.custom_minimum_size = Vector2(30, 26)
+		sbtn.add_theme_font_size_override("font_size", 10)
+		sbtn.add_theme_stylebox_override("normal", _make_style_btn(Color(0.95, 0.89, 0.77, 0.88), COL_WOOD, 7))
 		sbtn.add_theme_color_override("font_color", COL_TEXT)
 		sbtn.pressed.connect(func() -> void:
 			_current_speed = mul_val
@@ -523,18 +533,18 @@ func _build_top_hud() -> void:
 
 	# Center: Stats Panel (Energi, Mood, Uang)
 	var stat_panel := PanelContainer.new()
-	stat_panel.add_theme_stylebox_override("panel", _make_style_panel(COL_CREAM, COL_WOOD, 12, 2))
+	stat_panel.add_theme_stylebox_override("panel", _make_style_panel(hud_bg, Color(0.35, 0.22, 0.13, 0.82), 11, 1))
 	stat_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	top_hbox.add_child(stat_panel)
 
 	var s_hbox := HBoxContainer.new()
-	s_hbox.add_theme_constant_override("separation", 10)
+	s_hbox.add_theme_constant_override("separation", 8)
 	stat_panel.add_child(s_hbox)
 
-	_energy_bar = _add_stat_bar(s_hbox, "⚡", COL_ENERGY, 74)
-	_mood_bar = _add_stat_bar(s_hbox, "❤", COL_MOOD, 74)
-	_money_label = _make_label("Rp5.000", 14, Color("#2f6f2b"))
-	_money_label.custom_minimum_size = Vector2(68, 0)
+	_energy_bar = _add_stat_bar(s_hbox, "⚡", COL_ENERGY, 64)
+	_mood_bar = _add_stat_bar(s_hbox, "❤", COL_MOOD, 64)
+	_money_label = _make_label("Rp5.000", 13, Color("#2f6f2b"))
+	_money_label.custom_minimum_size = Vector2(62, 0)
 	s_hbox.add_child(_money_label)
 
 	var spacer := Control.new()
@@ -544,7 +554,7 @@ func _build_top_hud() -> void:
 
 	# Right: Utility buttons (Jadwal, Tas, Suara, Kamera)
 	var util_hbox := HBoxContainer.new()
-	util_hbox.add_theme_constant_override("separation", 6)
+	util_hbox.add_theme_constant_override("separation", 5)
 	util_hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_hbox.add_child(util_hbox)
 
@@ -564,7 +574,7 @@ func _build_top_hud() -> void:
 	util_hbox.add_child(bag_btn)
 
 	_sound_btn = _make_hud_btn("🔊")
-	_sound_btn.custom_minimum_size = Vector2(40, 38)
+	_sound_btn.custom_minimum_size = Vector2(36, 32)
 	_sound_btn.pressed.connect(func() -> void:
 		_sound_on = not _sound_on
 		_sound_btn.text = "🔊" if _sound_on else "🔇"
@@ -583,34 +593,34 @@ func _build_top_hud() -> void:
 
 func _build_curfew_banner() -> void:
 	_curfew_banner = PanelContainer.new()
-	_curfew_banner.add_theme_stylebox_override("panel", _make_style_panel(COL_CURFEW, Color("#6b1b13"), 10, 2))
+	_curfew_banner.add_theme_stylebox_override("panel", _make_style_panel(Color(0.71, 0.22, 0.16, 0.90), Color("#6b1b13"), 9, 1))
 	_curfew_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_curfew_banner.offset_left = -250
-	_curfew_banner.offset_right = 250
-	_curfew_banner.offset_top = 64
-	_curfew_banner.offset_bottom = 98
+	_curfew_banner.offset_left = -240
+	_curfew_banner.offset_right = 240
+	_curfew_banner.offset_top = 54
+	_curfew_banner.offset_bottom = 84
 	_curfew_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_curfew_banner.visible = false
 	_hud_layer.add_child(_curfew_banner)
 
-	_curfew_label = _make_label("⚠ Sudah jam 5 sore! Segera pulang!", 13, COL_CREAM)
+	_curfew_label = _make_label("⚠ Sudah jam 5 sore! Segera pulang!", 12, COL_CREAM)
 	_curfew_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_curfew_banner.add_child(_curfew_label)
 
 
 func _build_minimap() -> void:
 	var holder := PanelContainer.new()
-	holder.add_theme_stylebox_override("panel", _make_style_panel(Color("#f4ead2"), COL_WOOD, 12, 3))
+	holder.add_theme_stylebox_override("panel", _make_style_panel(Color(0.96, 0.93, 0.85, 0.86), Color(0.35, 0.22, 0.13, 0.82), 11, 2))
 	holder.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	holder.offset_left = -132
-	holder.offset_right = -10
-	holder.offset_top = 60
-	holder.offset_bottom = 182
+	holder.offset_left = -120
+	holder.offset_right = -8
+	holder.offset_top = 50
+	holder.offset_bottom = 162
 	holder.mouse_filter = Control.MOUSE_FILTER_STOP
 	_hud_layer.add_child(holder)
 
 	_minimap = _MiniMapControl.new()
-	_minimap.custom_minimum_size = Vector2(108, 108)
+	_minimap.custom_minimum_size = Vector2(96, 96)
 	_minimap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(_minimap)
 
@@ -1599,13 +1609,13 @@ func _make_style_panel(bg: Color, border: Color, radius: int, border_w: int) -> 
 	sb.border_color = border
 	sb.set_border_width_all(border_w)
 	sb.set_corner_radius_all(radius)
-	sb.content_margin_left = 10
-	sb.content_margin_right = 10
-	sb.content_margin_top = 6
-	sb.content_margin_bottom = 6
-	sb.shadow_color = Color(0.18, 0.1, 0.04, 0.22)
-	sb.shadow_size = 4
-	sb.shadow_offset = Vector2(0, 2)
+	sb.content_margin_left = 8
+	sb.content_margin_right = 8
+	sb.content_margin_top = 4
+	sb.content_margin_bottom = 4
+	sb.shadow_color = Color(0.18, 0.1, 0.04, 0.16)
+	sb.shadow_size = 3
+	sb.shadow_offset = Vector2(0, 1)
 	return sb
 
 
@@ -1613,12 +1623,12 @@ func _make_style_btn(bg: Color, border: Color, radius: int) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg
 	sb.border_color = border
-	sb.set_border_width_all(2)
+	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(radius)
-	sb.content_margin_left = 6
-	sb.content_margin_right = 6
-	sb.content_margin_top = 4
-	sb.content_margin_bottom = 4
+	sb.content_margin_left = 5
+	sb.content_margin_right = 5
+	sb.content_margin_top = 3
+	sb.content_margin_bottom = 3
 	return sb
 
 
@@ -1634,11 +1644,11 @@ func _make_label(txt: String, font_size: int, col: Color) -> Label:
 func _make_hud_btn(txt: String) -> Button:
 	var b := Button.new()
 	b.text = txt
-	b.custom_minimum_size = Vector2(0, 38)
-	b.add_theme_font_size_override("font_size", 12)
-	b.add_theme_stylebox_override("normal", _make_style_btn(COL_CREAM, COL_WOOD, 10))
-	b.add_theme_stylebox_override("hover", _make_style_btn(Color("#fce8be"), COL_TERRACOTTA, 10))
-	b.add_theme_stylebox_override("pressed", _make_style_btn(COL_CREAM_ALT, COL_WOOD_DARK, 10))
+	b.custom_minimum_size = Vector2(0, 32)
+	b.add_theme_font_size_override("font_size", 11)
+	b.add_theme_stylebox_override("normal", _make_style_btn(Color(1.0, 0.975, 0.92, 0.86), Color(0.35, 0.22, 0.13, 0.82), 9))
+	b.add_theme_stylebox_override("hover", _make_style_btn(Color("#fce8be"), COL_TERRACOTTA, 9))
+	b.add_theme_stylebox_override("pressed", _make_style_btn(COL_CREAM_ALT, COL_WOOD_DARK, 9))
 	b.add_theme_color_override("font_color", COL_TEXT)
 	return b
 
@@ -1646,10 +1656,10 @@ func _make_hud_btn(txt: String) -> Button:
 func _make_round_ctrl(txt: String) -> Button:
 	var b := Button.new()
 	b.text = txt
-	b.custom_minimum_size = Vector2(40, 40)
-	b.add_theme_font_size_override("font_size", 16)
-	b.add_theme_stylebox_override("normal", _make_style_btn(Color(1.0, 0.96, 0.89, 0.92), COL_WOOD, 20))
-	b.add_theme_stylebox_override("hover", _make_style_btn(COL_CREAM_ALT, COL_TERRACOTTA, 20))
+	b.custom_minimum_size = Vector2(36, 36)
+	b.add_theme_font_size_override("font_size", 15)
+	b.add_theme_stylebox_override("normal", _make_style_btn(Color(1.0, 0.975, 0.92, 0.84), Color(0.35, 0.22, 0.13, 0.82), 18))
+	b.add_theme_stylebox_override("hover", _make_style_btn(COL_CREAM_ALT, COL_TERRACOTTA, 18))
 	b.add_theme_color_override("font_color", COL_WOOD_DARK)
 	return b
 

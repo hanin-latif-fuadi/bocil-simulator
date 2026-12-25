@@ -112,16 +112,16 @@ static func _make_nature_materials(mats: Dictionary) -> Dictionary:
 	out["insulator"] = _make_color_mat(Color(0.86, 0.91, 0.93), 0.22, 0.12)
 	out["cable"] = _make_color_mat(Color(0.09, 0.09, 0.11), 0.55, 0.25, true)
 
-	# Alpha-Scissor Foliage Cards (preserving normal_map, mipmaps, threshold 0.45 + enabling instance color tint!)
-	out["palm_frond"] = _prep_foliage_card(mats, "palm_frond", Color(0.24, 0.52, 0.18), 0.68, true)
-	out["foliage_deep"] = _prep_foliage_card(mats, "foliage_cluster", Color(0.18, 0.42, 0.14), 0.78, true, Color(0.82, 0.88, 0.80))
-	out["foliage_sun"] = _prep_foliage_card(mats, "foliage_cluster", Color(0.28, 0.56, 0.18), 0.72, true, Color(1.06, 1.08, 0.94))
-	out["banana_leaf"] = _prep_foliage_card(mats, "banana_leaf", Color(0.28, 0.62, 0.18), 0.58, true)
-	out["banana_leaf_hero"] = _prep_foliage_card(mats, "banana_leaf", Color(0.28, 0.62, 0.18), 0.58, false)
-	out["bamboo_leaf"] = _prep_foliage_card(mats, "bamboo_leaf", Color(0.26, 0.52, 0.18), 0.68, true)
-	out["bush"] = _prep_foliage_card(mats, "foliage_cluster", Color(0.22, 0.48, 0.16), 0.78, true)
-	out["grass_blade"] = _prep_foliage_card(mats, "grass_blade", Color(0.26, 0.54, 0.18), 0.78, true)
-	out["rice_stalk"] = _prep_foliage_card(mats, "rice_stalk", Color(0.46, 0.64, 0.18), 0.76, true)
+	# Alpha-Scissor Foliage Cards — rich, warm tropical emerald/olive tints (matching reference photo!)
+	out["palm_frond"] = _prep_foliage_card(mats, "palm_frond", Color(0.24, 0.50, 0.16), 0.68, true, Color(0.92, 0.96, 0.78))
+	out["foliage_deep"] = _prep_foliage_card(mats, "foliage_cluster", Color(0.16, 0.38, 0.12), 0.78, true, Color(0.76, 0.84, 0.66))
+	out["foliage_sun"] = _prep_foliage_card(mats, "foliage_cluster", Color(0.26, 0.52, 0.16), 0.72, true, Color(1.02, 1.00, 0.74))
+	out["banana_leaf"] = _prep_foliage_card(mats, "banana_leaf", Color(0.26, 0.56, 0.16), 0.58, true, Color(0.94, 0.98, 0.78))
+	out["banana_leaf_hero"] = _prep_foliage_card(mats, "banana_leaf", Color(0.26, 0.56, 0.16), 0.58, false, Color(0.94, 0.98, 0.78))
+	out["bamboo_leaf"] = _prep_foliage_card(mats, "bamboo_leaf", Color(0.24, 0.48, 0.16), 0.68, true, Color(0.90, 0.94, 0.74))
+	out["bush"] = _prep_foliage_card(mats, "foliage_cluster", Color(0.20, 0.44, 0.14), 0.78, true, Color(0.88, 0.92, 0.72))
+	out["grass_blade"] = _prep_foliage_card(mats, "grass_blade", Color(0.24, 0.48, 0.16), 0.78, true, Color(0.94, 0.96, 0.74))
+	out["rice_stalk"] = _prep_foliage_card(mats, "rice_stalk", Color(0.42, 0.58, 0.16), 0.76, true, Color(0.96, 0.98, 0.76))
 
 	out["flower"] = _make_color_mat(Color(1.0, 1.0, 0.98), 0.62, 0.0, false, true)
 	return out
@@ -187,6 +187,12 @@ static func _collect_pad_zones() -> Array[Dictionary]:
 		zones.append({"x": float(loc.ix), "z": float(loc.iz), "r": 3.4, "id": str(loc.id) + "_ix"})
 	for nh in TerrainData.NEIGHBOR_HOUSES:
 		zones.append({"x": float(nh.x), "z": float(nh.z), "r": float(nh.pad_r) + 1.2, "id": "nh"})
+	# Protect backyard pens, depot galon, lapak jalan, and backyard sawah view behind rumah/kebun
+	zones.append({"x": -29.0, "z": -19.2, "r": 5.0, "id": "kandang_ayam"})
+	zones.append({"x": -15.5, "z": -21.2, "r": 5.0, "id": "kandang_kambing"})
+	zones.append({"x": -14.8, "z": -10.8, "r": 4.2, "id": "depot_galon"})
+	zones.append({"x": -3.2, "z": -7.2, "r": 3.6, "id": "lapak_jalan"})
+	zones.append({"x": -17.8, "z": -7.8, "r": 3.0, "id": "bench_ontel"})
 	return zones
 
 
@@ -208,6 +214,8 @@ static func _is_valid_tree_spot(x: float, z: float, zones: Array[Dictionary], mi
 	if TerrainData.river_distance(x, z) < min_river:
 		return false
 	if TerrainData.is_in_sawah(x, z):
+		return false
+	if x > -31.0 and x < -1.0 and z > -37.0 and z < -25.0:
 		return false
 	if TerrainData.get_height(x, z) < TerrainData.WATER_LEVEL + 0.35:
 		return false
@@ -676,6 +684,7 @@ static func _create_bamboo_leaves_mesh() -> ArrayMesh:
 static func _scatter_rice_paddy(rng: RandomNumberGenerator, zones: Array[Dictionary]) -> Dictionary:
 	var xforms: Array[Transform3D] = []
 	var colors: Array[Color] = []
+	# 1. Main terraced sawah berundak in south-east valley
 	var z: float = 35.0
 	while z <= 77.0:
 		var x: float = 19.0
@@ -687,11 +696,25 @@ static func _scatter_rice_paddy(rng: RandomNumberGenerator, zones: Array[Diction
 				var s: float = rng.randf_range(0.86, 1.24)
 				var xf := Transform3D(Basis().rotated(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(s, s * rng.randf_range(0.90, 1.22), s)), Vector3(px, py, pz))
 				xforms.append(xf)
-				# Subtle emerald-green to warm golden-harvest terrace tint!
 				var gold_t: float = clampf((py - 0.5) * 0.25 + sin(pz * 0.22) * 0.35 + 0.35, 0.0, 1.0)
-				colors.append(Color(0.82, 1.02, 0.78).lerp(Color(1.08, 0.98, 0.64), gold_t * 0.85))
+				colors.append(Color(0.76, 0.96, 0.58).lerp(Color(1.06, 0.92, 0.48), gold_t * 0.85))
 			x += 2.35
 		z += 2.35
+	# 2. Lush young green rice tufts behind rumah & kebun (visible right in the diorama view!)
+	var bz: float = -36.5
+	while bz <= -24.5:
+		var bx: float = -26.5
+		while bx <= -3.5:
+			var px2: float = bx + rng.randf_range(-0.35, 0.35)
+			var pz2: float = bz + rng.randf_range(-0.35, 0.35)
+			if TerrainData.road_distance(px2, pz2) > 4.2 and not _is_inside_pad(px2, pz2, zones, -0.8):
+				var py2: float = TerrainData.get_height(px2, pz2) - 0.02
+				var s2: float = rng.randf_range(0.74, 1.08)
+				var xf2 := Transform3D(Basis().rotated(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(s2, s2, s2)), Vector3(px2, py2, pz2))
+				xforms.append(xf2)
+				colors.append(Color(rng.randf_range(0.74, 0.88), rng.randf_range(0.94, 1.04), rng.randf_range(0.54, 0.68)))
+			bx += 2.2
+		bz += 2.2
 	return {"xforms": xforms, "colors": colors}
 
 
