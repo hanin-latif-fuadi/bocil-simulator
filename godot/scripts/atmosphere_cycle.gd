@@ -32,16 +32,16 @@ const SKY_KEYS: Array[Dictionary] = [
 		"fog_col": Color(0.76, 0.80, 0.74), "fog_d": 0.0032, "night": 0.05, "gold": 0.38, "lamp": 0.0
 	},
 	{
-		"m": 540.0, # 09:00 Pagi menjelang siang
-		"top": Color(0.14, 0.50, 0.90), "hor": Color(0.64, 0.82, 0.96), "gnd": Color(0.24, 0.36, 0.22),
-		"sun_col": Color(1.00, 0.95, 0.84), "sun_e": 1.08, "amb_e": 0.44,
-		"fog_col": Color(0.68, 0.82, 0.92), "fog_d": 0.0022, "night": 0.0, "gold": 0.05, "lamp": 0.0
+		"m": 510.0, # 08:30 Pagi segar alami
+		"top": Color(0.14, 0.48, 0.88), "hor": Color(0.62, 0.80, 0.94), "gnd": Color(0.20, 0.30, 0.18),
+		"sun_col": Color(1.00, 0.94, 0.82), "sun_e": 1.16, "amb_e": 0.37,
+		"fog_col": Color(0.66, 0.80, 0.90), "fog_d": 0.0021, "night": 0.0, "gold": 0.08, "lamp": 0.0
 	},
 	{
 		"m": 750.0, # 12:30 Siang tropis
-		"top": Color(0.12, 0.48, 0.88), "hor": Color(0.62, 0.80, 0.95), "gnd": Color(0.26, 0.38, 0.22),
-		"sun_col": Color(1.00, 0.96, 0.88), "sun_e": 1.18, "amb_e": 0.46,
-		"fog_col": Color(0.66, 0.80, 0.92), "fog_d": 0.0020, "night": 0.0, "gold": 0.0, "lamp": 0.0
+		"top": Color(0.12, 0.46, 0.86), "hor": Color(0.60, 0.78, 0.93), "gnd": Color(0.21, 0.32, 0.18),
+		"sun_col": Color(1.00, 0.95, 0.86), "sun_e": 1.24, "amb_e": 0.39,
+		"fog_col": Color(0.64, 0.78, 0.90), "fog_d": 0.0019, "night": 0.0, "gold": 0.0, "lamp": 0.0
 	},
 	{
 		"m": 930.0, # 15:30 Sore Golden Hour awal
@@ -81,11 +81,11 @@ static func setup(parent: Node3D) -> Dictionary:
 	env.background_mode = Environment.BG_SKY
 
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.14, 0.50, 0.90)
-	sky_mat.sky_horizon_color = Color(0.64, 0.82, 0.96)
+	sky_mat.sky_top_color = Color(0.14, 0.48, 0.88)
+	sky_mat.sky_horizon_color = Color(0.62, 0.80, 0.94)
 	sky_mat.sky_curve = 0.16
-	sky_mat.ground_horizon_color = Color(0.62, 0.74, 0.66)
-	sky_mat.ground_bottom_color = Color(0.22, 0.32, 0.20)
+	sky_mat.ground_horizon_color = Color(0.56, 0.68, 0.60)
+	sky_mat.ground_bottom_color = Color(0.16, 0.24, 0.14)
 	sky_mat.ground_curve = 0.08
 	sky_mat.sun_angle_max = 16.0
 	sky_mat.sun_curve = 0.08
@@ -96,10 +96,10 @@ static func setup(parent: Node3D) -> Dictionary:
 
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_sky_contribution = 0.78
-	env.ambient_light_energy = 0.44
+	env.ambient_light_energy = 0.37
 
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 0.86
+	env.tonemap_exposure = 0.85
 
 	# Subtle warm cinematic bloom for street lamps, house windows, and CRT glow
 	env.glow_enabled = true

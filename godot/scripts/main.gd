@@ -388,9 +388,9 @@ func _process(dt: float) -> void:
 	# Animate terrain water, sawah shimmer, distant mist
 	TerrainBuilder.update(_terrain_ctx, dt)
 
-	# Auto clock when playing
+	# Auto clock when playing (Harvest Moon cozy pacing: ~10 game min per 11.8s at 1x)
 	if _started and not _ui.is_modal_open() and _speed_mul > 0.0:
-		_advance_minutes(dt * 1.9 * _speed_mul)
+		_advance_minutes(dt * 0.85 * _speed_mul)
 
 	var min_now: float = float(_state.get("minute", 390.0))
 

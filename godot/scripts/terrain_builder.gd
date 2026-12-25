@@ -77,50 +77,50 @@ static func _vertex_color(x: float, z: float, h: float, n: Vector3) -> Color:
 	var macro: float = TerrainData.fbm(x * 0.032 + 1.4, z * 0.032 - 2.1, 3) * 0.5 + 0.5
 	var micro: float = TerrainData.fbm(x * 0.095 - 4.2, z * 0.095 + 3.3, 2) * 0.5 + 0.5
 
-	# Base lush tropical Indonesian valley grass (multiplied by grass PBR albedo, so stay bright/rich)
-	var col_lush := Color(0.76, 0.90, 0.56).lerp(Color(0.56, 0.78, 0.42), macro)
-	col_lush = col_lush.lerp(Color(0.86, 0.94, 0.60), micro * 0.28)
+	# Base lush tropical Indonesian valley grass (multiplied by deeper emerald grass PBR)
+	var col_lush := Color(0.84, 0.94, 0.68).lerp(Color(0.64, 0.84, 0.50), macro)
+	col_lush = col_lush.lerp(Color(0.92, 0.98, 0.70), micro * 0.26)
 	var col: Color = col_lush
 
 	# Golden-green wet rice paddy region (sawah berundak)
 	if TerrainData.is_in_sawah(x, z):
 		var paddy_t: float = 0.72
-		var sawah_col := Color(0.68, 0.80, 0.36).lerp(Color(0.58, 0.70, 0.32), micro)
+		var sawah_col := Color(0.76, 0.86, 0.42).lerp(Color(0.64, 0.76, 0.34), micro)
 		col = col.lerp(sawah_col, paddy_t)
 
 	# Subtle warm compacted courtyard under building pads
 	var pad_t: float = _nearest_pad_blend(x, z)
 	if pad_t > 0.01:
-		col = col.lerp(Color(0.84, 0.77, 0.60), pad_t * 0.42)
+		col = col.lerp(Color(0.92, 0.84, 0.66), pad_t * 0.45)
 
-	# Road edge sandy-brown blending beneath 3D road ribbons
+	# Road edge sandy-cream blending smoothly beneath 3D road ribbons
 	var rd: float = TerrainData.road_distance(x, z)
-	if rd < 4.2:
-		var rt: float = 1.0 - smoothstep(1.9, 4.2, rd)
-		col = col.lerp(Color(0.92, 0.78, 0.58), rt * 0.85)
+	if rd < 4.5:
+		var rt: float = 1.0 - smoothstep(1.8, 4.5, rd)
+		col = col.lerp(Color(0.98, 0.84, 0.64), rt * 0.88)
 
 	# Riverbank sand & wet river pebbles
 	var rvd: float = TerrainData.river_distance(x, z)
 	if rvd < 9.2 or h < TerrainData.WATER_LEVEL + 0.55:
 		var bank_t: float = 1.0 - smoothstep(3.6, 9.2, rvd)
 		var wet_t: float = 1.0 - smoothstep(TerrainData.WATER_LEVEL - 0.15, TerrainData.WATER_LEVEL + 0.65, h)
-		var sand_col := Color(0.88, 0.76, 0.56)
-		var pebble_col := Color(0.46, 0.44, 0.38)
-		col = col.lerp(sand_col, clampf(bank_t * 0.80, 0.0, 1.0))
+		var sand_col := Color(0.94, 0.82, 0.62)
+		var pebble_col := Color(0.50, 0.48, 0.42)
+		col = col.lerp(sand_col, clampf(bank_t * 0.82, 0.0, 1.0))
 		col = col.lerp(pebble_col, clampf(wet_t * 0.82, 0.0, 1.0))
 
 	# Steep volcanic rock/cliff slopes
 	var slope: float = 1.0 - clampf(n.y, 0.0, 1.0)
 	if slope > 0.16:
 		var cliff_t: float = smoothstep(0.16, 0.42, slope)
-		var rock_col := Color(0.56, 0.58, 0.50).lerp(Color(0.46, 0.49, 0.45), macro)
+		var rock_col := Color(0.62, 0.64, 0.56).lerp(Color(0.50, 0.52, 0.48), macro)
 		col = col.lerp(rock_col, cliff_t * 0.85)
 
 	# Distant mountain jungle & cool blue-gray volcanic peaks
 	var dist_r: float = Vector2(x, z).length()
 	if dist_r > 88.0 or h > 13.0:
 		var m_t: float = maxf(smoothstep(88.0, 148.0, dist_r), smoothstep(13.0, 32.0, h))
-		var ridge_col := Color(0.42, 0.60, 0.42).lerp(Color(0.45, 0.53, 0.56), smoothstep(18.0, 38.0, h))
+		var ridge_col := Color(0.46, 0.64, 0.46).lerp(Color(0.48, 0.56, 0.60), smoothstep(18.0, 38.0, h))
 		col = col.lerp(ridge_col, m_t * 0.78)
 
 	return col
@@ -228,7 +228,7 @@ static func _build_terrain_mesh(parent: Node3D, mats: Dictionary) -> MeshInstanc
 static func _build_roads(parent: Node3D, mats: Dictionary) -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var uv_v_scale: float = 0.16
+	var uv_v_scale: float = 0.20
 
 	for poly in TerrainData.ROAD_POLYLINES:
 		var pts: PackedVector2Array = _sample_catmull_rom(poly, ROAD_SAMPLE_STEP)
@@ -255,11 +255,11 @@ static func _build_roads(parent: Node3D, mats: Dictionary) -> MeshInstance3D:
 			var rvd: float = TerrainData.river_distance(p.x, p.y)
 			valid.append(rvd > 3.6)
 
-			# 4 cross-section points: outer left skirt, left shoulder, right shoulder, outer right skirt
-			var offsets: Array[float] = [-ROAD_SKIRT_W, -ROAD_HALF_W, ROAD_HALF_W, ROAD_SKIRT_W]
-			var lifts: Array[float] = [-0.35, 0.22, 0.22, -0.35]
+			# 5-point beveled cross-section: left skirt, left shoulder bevel, crown (+0.23), right shoulder, right skirt
+			var offsets: Array[float] = [-ROAD_SKIRT_W, -ROAD_HALF_W, 0.0, ROAD_HALF_W, ROAD_SKIRT_W]
+			var lifts: Array[float] = [-0.35, 0.16, 0.23, 0.16, -0.35]
 			var row_pts: Array = []
-			for k in range(4):
+			for k in range(5):
 				var wx: float = p.x + right.x * offsets[k]
 				var wz: float = p.y + right.y * offsets[k]
 				var wy: float = TerrainData.get_height(wx, wz) + lifts[k]
@@ -267,7 +267,7 @@ static func _build_roads(parent: Node3D, mats: Dictionary) -> MeshInstance3D:
 			rings.append(row_pts)
 			uvs_v.append(dist_acc * uv_v_scale)
 
-		var u_coords: Array[float] = [0.0, 0.12, 0.88, 1.0]
+		var u_coords: Array[float] = [0.0, 0.14, 0.50, 0.86, 1.0]
 		for i in range(rings.size() - 1):
 			if not valid[i] or not valid[i + 1]:
 				continue
@@ -275,42 +275,46 @@ static func _build_roads(parent: Node3D, mats: Dictionary) -> MeshInstance3D:
 			var r1: Array = rings[i + 1]
 			var v0: float = uvs_v[i]
 			var v1: float = uvs_v[i + 1]
-			for s in range(3):
+			for s in range(4):
 				var a: Vector3 = r0[s]
 				var b: Vector3 = r0[s + 1]
 				var c: Vector3 = r1[s]
 				var d: Vector3 = r1[s + 1]
 				var ua: float = u_coords[s]
 				var ub: float = u_coords[s + 1]
-				var n_avg: Vector3 = TerrainData.get_normal((a.x + d.x) * 0.5, (a.z + d.z) * 0.5)
+				var n_raw: Vector3 = TerrainData.get_normal((a.x + d.x) * 0.5, (a.z + d.z) * 0.5)
+				var n_avg: Vector3 = n_raw.lerp(Vector3.UP, 0.22).normalized()
 
+				# Godot 4 front-face winding is CW looking down (+Y normal): (a, c, b) and (b, c, d)
 				st.set_normal(n_avg)
 				st.set_uv(Vector2(ua, v0))
 				st.add_vertex(a)
 				st.set_normal(n_avg)
+				st.set_uv(Vector2(ua, v1))
+				st.add_vertex(c)
+				st.set_normal(n_avg)
+				st.set_uv(Vector2(ub, v0))
+				st.add_vertex(b)
+
+				st.set_normal(n_avg)
 				st.set_uv(Vector2(ub, v0))
 				st.add_vertex(b)
 				st.set_normal(n_avg)
 				st.set_uv(Vector2(ua, v1))
 				st.add_vertex(c)
-
-				st.set_normal(n_avg)
-				st.set_uv(Vector2(ub, v0))
-				st.add_vertex(b)
 				st.set_normal(n_avg)
 				st.set_uv(Vector2(ub, v1))
 				st.add_vertex(d)
-				st.set_normal(n_avg)
-				st.set_uv(Vector2(ua, v1))
-				st.add_vertex(c)
 
+	st.generate_tangents()
 	var mesh: ArrayMesh = st.commit()
 	var mi := MeshInstance3D.new()
 	mi.name = "VillageDirtRoads"
 	mi.mesh = mesh
-	var road_mat: StandardMaterial3D = _get_mat(mats, "dirt_road", Color(0.64, 0.50, 0.34), 0.92).duplicate()
+	var road_mat: StandardMaterial3D = _get_mat(mats, "dirt_road", Color(0.71, 0.58, 0.41), 0.90).duplicate()
+	road_mat.albedo_color = Color(1.06, 1.03, 0.98)
 	road_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	road_mat.roughness = 0.93
+	road_mat.roughness = 0.90
 	mi.material_override = road_mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)

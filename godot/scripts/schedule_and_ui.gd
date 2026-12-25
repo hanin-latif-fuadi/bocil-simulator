@@ -500,15 +500,16 @@ func _build_top_hud() -> void:
 	spd_hbox.add_theme_constant_override("separation", 4)
 	t_hbox.add_child(spd_hbox)
 	var speeds: Array = [
-		{"mul": 0.0, "label": "⏸"},
-		{"mul": 1.0, "label": "1×"},
-		{"mul": 3.0, "label": "3×"},
-		{"mul": 10.0, "label": "10×"},
+		{"mul": 0.0, "label": "⏸", "tip": "Jeda waktu"},
+		{"mul": 1.0, "label": "1×", "tip": "Santai (0.85 mnt/dtk)"},
+		{"mul": 3.0, "label": "3×", "tip": "Cepat (3×)"},
+		{"mul": 10.0, "label": "10×", "tip": "Ngebut (10×)"},
 	]
 	for sp in speeds:
 		var mul_val: float = float(sp["mul"])
 		var sbtn := Button.new()
 		sbtn.text = str(sp["label"])
+		sbtn.tooltip_text = str(sp["tip"])
 		sbtn.custom_minimum_size = Vector2(34, 30)
 		sbtn.add_theme_font_size_override("font_size", 11)
 		sbtn.add_theme_stylebox_override("normal", _make_style_btn(COL_CREAM_ALT, COL_WOOD, 8))
