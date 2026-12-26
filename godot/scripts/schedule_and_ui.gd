@@ -22,7 +22,7 @@ const SAVE_PATH: String = "user://bocil_save.json"
 # Calm Ghibli / Indie Linen & Slate Palette
 const COL_IVORY: Color = Color("#f7f2e6")
 const COL_IVORY_SOFT: Color = Color(0.97, 0.95, 0.90, 0.80)
-const COL_SHADOW: Color = Color(0.08, 0.12, 0.16, 0.58)
+const COL_SHADOW: Color = Color(0.08, 0.12, 0.16, 0.78)
 const COL_GHOST_BG: Color = Color(0.09, 0.13, 0.16, 0.34)
 const COL_GHOST_BG_HI: Color = Color(0.14, 0.20, 0.24, 0.56)
 const COL_GHOST_RIM: Color = Color(0.97, 0.95, 0.90, 0.42)
@@ -455,7 +455,8 @@ func _build_ui() -> void:
 		btn.add_theme_color_override("font_color", COL_IVORY)
 		btn.add_theme_color_override("font_shadow_color", COL_SHADOW)
 		btn.add_theme_constant_override("shadow_offset_x", 0)
-		btn.add_theme_constant_override("shadow_offset_y", 1)
+		btn.add_theme_constant_override("shadow_offset_y", 2)
+		btn.add_theme_constant_override("shadow_outline_size", 5)
 		btn.mouse_filter = Control.MOUSE_FILTER_STOP
 		btn.visible = false
 		btn.set_meta("tx", float(loc.get("ix", loc.get("x", 0.0))))
@@ -552,7 +553,9 @@ func _build_top_left_hud() -> void:
 		sbtn.add_theme_font_size_override("font_size", 10)
 		sbtn.add_theme_color_override("font_color", COL_GOLD_BAR if absf(mul_val - 1.0) < 0.05 else Color(0.95, 0.93, 0.88, 0.62))
 		sbtn.add_theme_color_override("font_shadow_color", COL_SHADOW)
-		sbtn.add_theme_constant_override("shadow_offset_y", 1)
+		sbtn.add_theme_constant_override("shadow_offset_x", 0)
+		sbtn.add_theme_constant_override("shadow_offset_y", 2)
+		sbtn.add_theme_constant_override("shadow_outline_size", 5)
 		sbtn.custom_minimum_size = Vector2(20, 16)
 		var eb := StyleBoxEmpty.new()
 		sbtn.add_theme_stylebox_override("normal", eb)
@@ -936,13 +939,18 @@ func _build_title_screen() -> void:
 
 	var title := _make_sky_label("Bocil Simulator", 46, COL_IVORY)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_constant_override("shadow_offset_x", 0)
 	title.add_theme_constant_override("shadow_offset_y", 3)
-	title.add_theme_color_override("font_shadow_color", Color(0.10, 0.22, 0.36, 0.55))
+	title.add_theme_constant_override("shadow_outline_size", 8)
+	title.add_theme_color_override("font_shadow_color", Color(0.08, 0.14, 0.22, 0.80))
 	vbox.add_child(title)
 
-	var desc := _make_sky_label("Cerita masa kecil di lembah desa", 15, Color(0.98, 0.96, 0.90, 0.92))
+	var desc := _make_sky_label("Cerita masa kecil di lembah desa", 15, Color(0.98, 0.96, 0.90, 0.96))
 	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	desc.add_theme_color_override("font_shadow_color", Color(0.10, 0.22, 0.36, 0.45))
+	desc.add_theme_constant_override("shadow_offset_x", 0)
+	desc.add_theme_constant_override("shadow_offset_y", 2)
+	desc.add_theme_constant_override("shadow_outline_size", 5)
+	desc.add_theme_color_override("font_shadow_color", Color(0.08, 0.14, 0.22, 0.78))
 	vbox.add_child(desc)
 
 	var gap := Control.new()
@@ -954,8 +962,8 @@ func _build_title_screen() -> void:
 	play_btn.text = "Mulai"
 	play_btn.custom_minimum_size = Vector2(180, 44)
 	play_btn.add_theme_font_size_override("font_size", 16)
-	play_btn.add_theme_stylebox_override("normal", _make_flat_box(Color(0.77, 0.43, 0.30, 0.90), Color(0.98, 0.95, 0.88, 0.72), 22, 1, 28, 8))
-	play_btn.add_theme_stylebox_override("hover", _make_flat_box(Color(0.84, 0.49, 0.35, 0.96), COL_IVORY, 22, 1, 28, 8))
+	play_btn.add_theme_stylebox_override("normal", _make_flat_box(Color(0.77, 0.43, 0.30, 0.92), Color(0.98, 0.95, 0.88, 0.78), 22, 1, 28, 8))
+	play_btn.add_theme_stylebox_override("hover", _make_flat_box(Color(0.84, 0.49, 0.35, 0.97), COL_IVORY, 22, 1, 28, 8))
 	play_btn.add_theme_stylebox_override("pressed", _make_flat_box(Color(0.66, 0.35, 0.23, 0.98), COL_IVORY, 22, 1, 28, 8))
 	play_btn.add_theme_color_override("font_color", COL_IVORY)
 	play_btn.pressed.connect(func() -> void:
@@ -972,9 +980,11 @@ func _build_title_screen() -> void:
 	_reset_title_btn.text = "Ulang dari Hari 1"
 	_reset_title_btn.flat = true
 	_reset_title_btn.add_theme_font_size_override("font_size", 11)
-	_reset_title_btn.add_theme_color_override("font_color", Color(0.98, 0.96, 0.90, 0.82))
+	_reset_title_btn.add_theme_color_override("font_color", Color(0.98, 0.96, 0.90, 0.88))
 	_reset_title_btn.add_theme_color_override("font_shadow_color", COL_SHADOW)
-	_reset_title_btn.add_theme_constant_override("shadow_offset_y", 1)
+	_reset_title_btn.add_theme_constant_override("shadow_offset_x", 0)
+	_reset_title_btn.add_theme_constant_override("shadow_offset_y", 2)
+	_reset_title_btn.add_theme_constant_override("shadow_outline_size", 5)
 	var empty_r := StyleBoxEmpty.new()
 	_reset_title_btn.add_theme_stylebox_override("normal", empty_r)
 	_reset_title_btn.add_theme_stylebox_override("hover", empty_r)
@@ -1663,7 +1673,8 @@ func _make_sky_label(txt: String, font_size: int, col: Color) -> Label:
 	lbl.add_theme_color_override("font_color", col)
 	lbl.add_theme_color_override("font_shadow_color", COL_SHADOW)
 	lbl.add_theme_constant_override("shadow_offset_x", 0)
-	lbl.add_theme_constant_override("shadow_offset_y", 1)
+	lbl.add_theme_constant_override("shadow_offset_y", 2)
+	lbl.add_theme_constant_override("shadow_outline_size", 5)
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return lbl
 

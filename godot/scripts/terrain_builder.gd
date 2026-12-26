@@ -18,10 +18,192 @@ render_mode cull_back, diffuse_burley, specular_disabled;
 
 uniform sampler2D grass_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool has_grass_tex = false;
-uniform vec3 sun_highlight : source_color = vec3(0.78, 0.87, 0.36);
-uniform vec3 grass_mid : source_color = vec3(0.42, 0.67, 0.28);
-uniform vec3 shadow_tint : source_color = vec3(0.27, 0.44, 0.48);
-uniform float wind_speed = 0.72;
+uniform vec3 olive_moss : source_color = vec3(0.42, 0.50, 0.19);
+uniform vec3 deep_turf : source_color = vec3(0.21, 0.34, 0.13);
+uniform vec3 dry_ochre : source_color = vec3(0.56, 0.43, 0.19);
+uniform vec3 shadow_tint : source_color = vec3(0.24, 0.33, 0.32);
+uniform float wind_speed = 0.55;
+
+varying vec3 v_world_pos;
+
+float h21(vec2 p) {
+	p = fract(p * vec2(127.1, 311.7));
+	p += dot(p, p + 34.17);
+	return fract(p.x * p.y);
+}
+
+float vn(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(
+		mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x),
+		mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x),
+		f.y
+	);
+}
+
+void vertex() {
+	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+void fragment() {
+	vec3 base_col = COLOR.rgb;
+	// Detect turf/meadow so dirt paths, river pebbles, and volcanic rock keep their true tones
+	float grass_mask = clamp((base_col.g - base_col.r * 0.86) * 4.2, 0.0, 1.0);
+
+	// 3-scale grass/moss sampling for crisp close-up turf stipple (Ref 1 Rinjani)
+	float macro_tex = 0.5;
+	float micro_tex = 0.5;
+	if (has_grass_tex) {
+		vec3 t_macro = texture(grass_tex, v_world_pos.xz * 0.19).rgb;
+		vec3 t_micro = texture(grass_tex, v_world_pos.xz * 0.68).rgb;
+		vec3 t_stip = texture(grass_tex, v_world_pos.xz * 1.45 + vec2(0.37, -0.21)).rgb;
+		macro_tex = dot(t_macro, vec3(0.30, 0.52, 0.18));
+		micro_tex = dot(t_micro, vec3(0.30, 0.52, 0.18));
+		float stip_lum = dot(t_stip, vec3(0.30, 0.52, 0.18));
+		float grain = macro_tex * 0.40 + micro_tex * 0.34 + stip_lum * 0.26;
+		vec3 tex_blend = mix(mix(t_macro, t_micro, 0.42), t_stip, 0.28);
+		float fine_n = (vn(v_world_pos.xz * 3.8) - 0.5) * 0.12;
+		base_col = mix(base_col, base_col * mix(vec3(0.66), vec3(1.28), smoothstep(0.11, 0.68, grain + fine_n)), 0.84);
+		base_col = mix(base_col, tex_blend * 1.14, 0.34 * grass_mask);
+	}
+
+	// Organic upland moss/dry-grass patchiness matching GoldenTussocks
+	float patch_n = vn(v_world_pos.xz * 0.055) * 0.65 + vn(v_world_pos.xz * 0.16 + vec2(4.2, -3.1)) * 0.35;
+	float dry_mask = smoothstep(0.58, 0.82, patch_n) * grass_mask;
+	vec3 turf_col = mix(deep_turf, olive_moss, clamp(macro_tex * 1.35 + (patch_n - 0.5) * 0.4, 0.0, 1.0));
+	turf_col = mix(turf_col, dry_ochre, dry_mask * 0.56);
+
+	// Subtle slow wind shimmer across open meadow turf
+	float wave = sin(v_world_pos.x * 0.068 + v_world_pos.z * 0.052 - TIME * wind_speed) * 0.5 + 0.5;
+	float wave_b = sin(v_world_pos.x * -0.041 + v_world_pos.z * 0.088 - TIME * (wind_speed * 0.78) + 1.9) * 0.5 + 0.5;
+	float gust = smoothstep(0.32, 0.86, wave * 0.60 + wave_b * 0.40);
+	turf_col *= mix(0.95, 1.10, gust);
+
+	ALBEDO = mix(base_col, mix(base_col, turf_col, 0.52), grass_mask);
+	ROUGHNESS = mix(0.92, 0.96, grass_mask);
+	METALLIC = 0.0;
+}
+
+void light() {
+	float ndl = dot(NORMAL, LIGHT);
+	vec3 lc = LIGHT_COLOR / 3.14159265;
+	if (LIGHT_IS_DIRECTIONAL) {
+		// Smooth wrapped Burley lighting for long crisp hillside shadows (Ref 1 & 2)
+		float wrap = clamp((ndl + 0.22) / 1.22, 0.0, 1.0);
+		float att = smoothstep(0.08, 0.82, ATTENUATION);
+		float lit_fac = smoothstep(0.0, 0.78, wrap) * att;
+		vec3 lit = ALBEDO * lc * 1.06;
+		vec3 sh = ALBEDO * shadow_tint * lc * 1.18;
+		DIFFUSE_LIGHT += mix(sh, lit, lit_fac);
+	} else {
+		// Clamped warm point lights at night so lamps never blow out terrain
+		float p_ndl = clamp((ndl + 0.15) / 1.15, 0.0, 1.0);
+		DIFFUSE_LIGHT += ALBEDO * min(lc * ATTENUATION, vec3(0.42)) * p_ndl;
+	}
+}
+"""
+
+const ROAD_SHADER_CODE: String = """
+shader_type spatial;
+render_mode cull_disabled, diffuse_burley, specular_disabled;
+
+uniform sampler2D road_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D road_norm : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform bool has_road_tex = false;
+uniform bool has_road_norm = false;
+uniform vec3 road_tint : source_color = vec3(0.52, 0.38, 0.25);
+uniform vec3 moss_edge_col : source_color = vec3(0.24, 0.36, 0.14);
+uniform vec3 shadow_tint : source_color = vec3(0.24, 0.33, 0.32);
+
+varying vec3 v_world_pos;
+
+float h21(vec2 p) {
+	p = fract(p * vec2(127.1, 311.7));
+	p += dot(p, p + 34.17);
+	return fract(p.x * p.y);
+}
+
+float vn(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(
+		mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x),
+		mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x),
+		f.y
+	);
+}
+
+void vertex() {
+	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+void fragment() {
+	vec2 uv_p = vec2(UV.x, UV.y * 1.15);
+	vec3 tex_c = vec3(0.56, 0.41, 0.27);
+	if (has_road_tex) {
+		tex_c = texture(road_tex, uv_p).rgb;
+	}
+	// Rich brown-ochre road blending natural texture variation with damp tire/foot tracks (Ref 2)
+	float n_macro = vn(v_world_pos.xz * 0.24);
+	float n_grit = vn(v_world_pos.xz * 1.65);
+	float rut_l = exp(-pow((UV.x - 0.34) / 0.10, 2.0));
+	float rut_r = exp(-pow((UV.x - 0.66) / 0.10, 2.0));
+	float damp_mid = clamp(rut_l + rut_r + exp(-pow((UV.x - 0.50) / 0.18, 2.0)) * 0.25, 0.0, 1.0);
+
+	vec3 col = mix(tex_c * 0.92, road_tint * (0.86 + n_macro * 0.30), 0.44);
+	col *= mix(1.0, 0.78, damp_mid * (0.55 + n_grit * 0.35));
+	// Tiny lighter sandy pebbles scattered across track
+	float peb = smoothstep(0.76, 0.92, n_grit);
+	col = mix(col, vec3(0.60, 0.49, 0.36), peb * 0.35);
+
+	// Fine granular mossy edge cutout so dirt road crumbles organically into grass & ferns
+	float edge_d = min(UV.x, 1.0 - UV.x);
+	float edge_n = (vn(v_world_pos.xz * 2.1) - 0.5) * 0.10 + (vn(v_world_pos.xz * 5.6) - 0.5) * 0.065 + (vn(v_world_pos.xz * 11.4) - 0.5) * 0.035;
+	float edge_mask = edge_d + edge_n;
+	float moss_blend = 1.0 - smoothstep(0.07, 0.22, edge_mask);
+	col = mix(col, moss_edge_col * (0.86 + n_macro * 0.30), moss_blend * 0.86);
+
+	ALPHA = smoothstep(0.045, 0.095, edge_mask);
+	ALPHA_SCISSOR_THRESHOLD = 0.45;
+	ALBEDO = col;
+	ROUGHNESS = mix(0.92, 0.74, damp_mid * 0.55);
+	METALLIC = 0.0;
+	if (has_road_norm) {
+		NORMAL_MAP = texture(road_norm, uv_p).rgb;
+		NORMAL_MAP_DEPTH = 1.15;
+	}
+}
+
+void light() {
+	float ndl = dot(NORMAL, LIGHT);
+	vec3 lc = LIGHT_COLOR / 3.14159265;
+	if (LIGHT_IS_DIRECTIONAL) {
+		float wrap = clamp((ndl + 0.20) / 1.20, 0.0, 1.0);
+		float att = smoothstep(0.08, 0.82, ATTENUATION);
+		vec3 lit = ALBEDO * lc * 1.04;
+		vec3 sh = ALBEDO * shadow_tint * lc * 1.15;
+		DIFFUSE_LIGHT += mix(sh, lit, smoothstep(0.0, 0.78, wrap) * att);
+	} else {
+		DIFFUSE_LIGHT += ALBEDO * min(lc * ATTENUATION, vec3(0.42)) * clamp((ndl + 0.15) / 1.15, 0.0, 1.0);
+	}
+}
+"""
+
+const WATER_SHADER_CODE: String = """
+shader_type spatial;
+render_mode cull_disabled, depth_draw_opaque, diffuse_burley, specular_schlick_ggx;
+
+uniform sampler2D water_norm : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform bool has_water_norm = false;
+uniform vec3 deep_col : source_color = vec3(0.07, 0.23, 0.27);
+uniform vec3 shallow_col : source_color = vec3(0.32, 0.30, 0.20);
+uniform vec3 sky_reflect_col : source_color = vec3(0.68, 0.78, 0.82);
+uniform float flow_time = 0.0;
+uniform float flow_speed = 0.12;
+uniform float is_sawah = 0.0;
 
 varying vec3 v_world_pos;
 
@@ -30,42 +212,45 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 base_col = COLOR.rgb;
-	// Detect grassy meadow areas so dirt roads, sandy banks, and rocky cliffs keep their true color
-	float grass_mask = clamp((base_col.g - base_col.r * 0.88) * 3.8, 0.0, 1.0);
-
-	// Soft painterly grass texture brushwork (subtle, no harsh noisy tiling)
-	if (has_grass_tex) {
-		vec3 tex_c = texture(grass_tex, v_world_pos.xz * 0.13).rgb;
-		float lum = dot(tex_c, vec3(0.33, 0.50, 0.17));
-		vec3 brush = mix(vec3(0.90), vec3(1.12), smoothstep(0.22, 0.66, lum));
-		base_col *= mix(vec3(1.0), brush, 0.42 * grass_mask + 0.16);
+	vec2 uv1 = v_world_pos.xz * 0.16 + vec2(flow_time * flow_speed * 0.28, flow_time * flow_speed);
+	vec2 uv2 = v_world_pos.xz * 0.31 + vec2(-flow_time * flow_speed * 0.42, flow_time * flow_speed * 0.65);
+	if (has_water_norm) {
+		vec3 n1 = texture(water_norm, uv1).rgb;
+		vec3 n2 = texture(water_norm, uv2).rgb;
+		NORMAL_MAP = mix(n1, n2, 0.50);
+		NORMAL_MAP_DEPTH = mix(0.42, 0.24, is_sawah);
 	}
 
-	// Sweeping Ghibli / BotW wind waves across rolling meadows
-	float wave_a = sin(v_world_pos.x * 0.075 + v_world_pos.z * 0.055 - TIME * wind_speed);
-	float wave_b = sin(v_world_pos.x * -0.045 + v_world_pos.z * 0.095 - TIME * (wind_speed * 0.72) + 1.7);
-	float gust = smoothstep(0.05, 0.85, wave_a * 0.62 + wave_b * 0.38);
-	// Broad sunlit meadow tone variation
-	float macro = sin(v_world_pos.x * 0.022 + 0.4) * cos(v_world_pos.z * 0.025 - 0.6) * 0.5 + 0.5;
-	vec3 meadow_lit = mix(grass_mid, sun_highlight, gust * 0.56 + macro * 0.20);
-	ALBEDO = mix(base_col, mix(base_col, meadow_lit, 0.42), grass_mask);
-	ROUGHNESS = 0.94;
-	METALLIC = 0.0;
+	// Shallow brown-clear bank edge -> deep teal-slate river center
+	float edge_f = 1.0;
+	if (is_sawah < 0.5) {
+		float d_edge = min(UV.x, 1.0 - UV.x);
+		edge_f = smoothstep(0.02, 0.34, d_edge);
+	}
+	vec3 water_base = mix(shallow_col, deep_col, edge_f);
+	float ndv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	float fresnel = pow(1.0 - ndv, 3.6);
+	vec3 col = mix(water_base, sky_reflect_col, fresnel * 0.56);
+
+	ALBEDO = col;
+	ALPHA = mix(mix(0.62, 0.88, edge_f), 0.72, is_sawah);
+	ROUGHNESS = 0.06;
+	METALLIC = 0.18;
+	SPECULAR = 0.85;
 }
 
 void light() {
-	float ndl = dot(NORMAL, LIGHT);
-	float att = smoothstep(0.12, 0.68, ATTENUATION);
+	vec3 lc = LIGHT_COLOR / 3.14159265;
+	float ndl = max(dot(NORMAL, LIGHT), 0.0);
 	if (LIGHT_IS_DIRECTIONAL) {
-		// Soft stepped 2-band Ghibli cel shading with cool teal-slate shadow tint
-		float ramp = smoothstep(-0.08, 0.26, ndl) * att;
-		vec3 lit = ALBEDO * (LIGHT_COLOR / PI) * 1.04;
-		vec3 sh = ALBEDO * shadow_tint * (LIGHT_COLOR / PI) * 1.25;
-		DIFFUSE_LIGHT += mix(sh, lit, ramp);
+		DIFFUSE_LIGHT += ALBEDO * lc * (0.25 + ndl * 0.85) * ATTENUATION;
+		// Crisp sunlit water sparkles like mountain lake in Ref 1 (Rinjani)
+		vec3 h = normalize(LIGHT + VIEW);
+		float spec = pow(max(dot(NORMAL, h), 0.0), 96.0) * 1.45;
+		float broad = pow(max(dot(NORMAL, h), 0.0), 18.0) * 0.18;
+		SPECULAR_LIGHT += LIGHT_COLOR * (spec + broad) * ATTENUATION;
 	} else {
-		// Warm street lamps & house lights glow smoothly at night
-		DIFFUSE_LIGHT += ALBEDO * (LIGHT_COLOR / PI) * smoothstep(-0.12, 0.48, ndl) * ATTENUATION;
+		DIFFUSE_LIGHT += ALBEDO * min(lc * ATTENUATION, vec3(0.42)) * ndl;
 	}
 }
 """
@@ -135,51 +320,52 @@ static func _vertex_color(x: float, z: float, h: float, n: Vector3) -> Color:
 	var macro: float = TerrainData.fbm(x * 0.032 + 1.4, z * 0.032 - 2.1, 3) * 0.5 + 0.5
 	var micro: float = TerrainData.fbm(x * 0.095 - 4.2, z * 0.095 + 3.3, 2) * 0.5 + 0.5
 
-	# True lush Ghibli meadow base (used directly by painterly terrain shader!)
-	var col_lush := Color(0.46, 0.69, 0.25).lerp(Color(0.28, 0.52, 0.27), macro)
-	col_lush = col_lush.lerp(Color(0.62, 0.78, 0.30), micro * 0.30)
+	# Natural Indonesian upland moss/olive turf (Ref 1 Rinjani & Ref 2 Raung)
+	var col_lush := Color(0.36, 0.44, 0.17).lerp(Color(0.19, 0.30, 0.12), macro)
+	col_lush = col_lush.lerp(Color(0.49, 0.44, 0.19), smoothstep(0.56, 0.90, micro) * 0.42)
 	var col: Color = col_lush
 
-	# Golden-green wet rice paddy region (sawah berundak)
+	# Olive-golden wet rice paddy region (sawah berundak)
 	if TerrainData.is_in_sawah(x, z):
 		var paddy_t: float = 0.72
-		var sawah_col := Color(0.56, 0.68, 0.26).lerp(Color(0.42, 0.56, 0.22), micro)
+		var sawah_col := Color(0.44, 0.49, 0.20).lerp(Color(0.31, 0.39, 0.16), micro)
 		col = col.lerp(sawah_col, paddy_t)
 
-	# Warm compacted sandy courtyard under building pads
+	# Warm brown-ochre compacted soil under building pads
 	var pad_t: float = _nearest_pad_blend(x, z)
 	if pad_t > 0.01:
-		col = col.lerp(Color(0.76, 0.58, 0.38), pad_t * 0.52)
+		col = col.lerp(Color(0.54, 0.40, 0.26), pad_t * 0.56)
 
-	# Road edge warm sandy-ochre blending beneath 3D road ribbons
+	# Road edge warm brown-ochre blending beneath textured 3D road ribbons (skip inside soccer pitch!)
+	var in_pitch: bool = x > -45.4 and x < -22.8 and z > 16.2 and z < 31.8
 	var rd: float = TerrainData.road_distance(x, z)
-	if rd < 4.5:
+	if rd < 4.5 and not in_pitch:
 		var rt: float = 1.0 - smoothstep(1.8, 4.5, rd)
-		col = col.lerp(Color(0.80, 0.60, 0.40), rt * 0.88)
+		col = col.lerp(Color(0.52, 0.38, 0.25), rt * 0.88)
 
-	# Riverbank sand & wet river pebbles
+	# Riverbank damp earth & dark wet river pebbles
 	var rvd: float = TerrainData.river_distance(x, z)
 	if rvd < 9.2 or h < TerrainData.WATER_LEVEL + 0.55:
 		var bank_t: float = 1.0 - smoothstep(3.6, 9.2, rvd)
 		var wet_t: float = 1.0 - smoothstep(TerrainData.WATER_LEVEL - 0.15, TerrainData.WATER_LEVEL + 0.65, h)
-		var sand_col := Color(0.76, 0.63, 0.44)
-		var pebble_col := Color(0.36, 0.39, 0.37)
+		var sand_col := Color(0.50, 0.40, 0.28)
+		var pebble_col := Color(0.24, 0.26, 0.23)
 		col = col.lerp(sand_col, clampf(bank_t * 0.82, 0.0, 1.0))
-		col = col.lerp(pebble_col, clampf(wet_t * 0.82, 0.0, 1.0))
+		col = col.lerp(pebble_col, clampf(wet_t * 0.86, 0.0, 1.0))
 
-	# Steep volcanic rock/cliff slopes (subtle warm slate-teal Ghibli tint)
+	# Steep volcanic rock/cliff slopes (gray-green basalt & moss)
 	var slope: float = 1.0 - clampf(n.y, 0.0, 1.0)
 	if slope > 0.16:
 		var cliff_t: float = smoothstep(0.16, 0.42, slope)
-		var rock_col := Color(0.43, 0.45, 0.47).lerp(Color(0.34, 0.38, 0.44), macro)
-		col = col.lerp(rock_col, cliff_t * 0.85)
+		var rock_col := Color(0.32, 0.33, 0.30).lerp(Color(0.24, 0.27, 0.26), macro)
+		col = col.lerp(rock_col, cliff_t * 0.88)
 
-	# Distant mountain jungle & dreamy blue-teal Ghibli peaks
+	# Distant mountain jungle & cool blue-sage hazy volcanic peaks
 	var dist_r: float = Vector2(x, z).length()
 	if dist_r > 88.0 or h > 13.0:
 		var m_t: float = maxf(smoothstep(88.0, 148.0, dist_r), smoothstep(13.0, 32.0, h))
-		var ridge_col := Color(0.32, 0.52, 0.45).lerp(Color(0.44, 0.54, 0.66), smoothstep(18.0, 38.0, h))
-		col = col.lerp(ridge_col, m_t * 0.78)
+		var ridge_col := Color(0.24, 0.35, 0.28).lerp(Color(0.34, 0.41, 0.44), smoothstep(18.0, 38.0, h))
+		col = col.lerp(ridge_col, m_t * 0.80)
 
 	return col
 
@@ -301,6 +487,10 @@ static func _build_roads(parent: Node3D, mats: Dictionary) -> MeshInstance3D:
 
 		for idx in range(pts.size()):
 			var p: Vector2 = pts[idx]
+			# Skirt cleanly east around Lapangan Bola east goal line (x=-23.25)
+			if p.x < -19.8 and p.y > 15.6 and p.y < 27.6:
+				var shift_t: float = smoothstep(15.6, 18.2, p.y) * (1.0 - smoothstep(24.6, 27.6, p.y))
+				p.x = lerpf(p.x, -19.8, shift_t)
 			if idx > 0:
 				dist_acc += p.distance_to(pts[idx - 1])
 			var p_prev: Vector2 = pts[maxi(idx - 1, 0)]
@@ -313,7 +503,7 @@ static func _build_roads(parent: Node3D, mats: Dictionary) -> MeshInstance3D:
 			var right := Vector2(-dir.y, dir.x)
 
 			var rvd: float = TerrainData.river_distance(p.x, p.y)
-			valid.append(rvd > 3.6)
+			valid.append(rvd > 3.25)
 
 			# 5-point beveled cross-section: left skirt, left shoulder bevel, crown (+0.23), right shoulder, right skirt
 			var offsets: Array[float] = [-ROAD_SKIRT_W, -ROAD_HALF_W, 0.0, ROAD_HALF_W, ROAD_SKIRT_W]
@@ -371,10 +561,19 @@ static func _build_roads(parent: Node3D, mats: Dictionary) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = "VillageDirtRoads"
 	mi.mesh = mesh
-	var road_mat: StandardMaterial3D = _get_mat(mats, "dirt_road", Color(0.84, 0.63, 0.42), 0.88).duplicate()
-	road_mat.albedo_color = Color(0.84, 0.72, 0.56)
-	road_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	road_mat.roughness = 0.88
+
+	var r_shader := Shader.new()
+	r_shader.code = ROAD_SHADER_CODE
+	var road_mat := ShaderMaterial.new()
+	road_mat.shader = r_shader
+	var r_tex: Texture2D = _get_tex(mats, "dirt_road")
+	if r_tex != null:
+		road_mat.set_shader_parameter("road_tex", r_tex)
+		road_mat.set_shader_parameter("has_road_tex", true)
+	var r_norm: Texture2D = _get_tex(mats, "dirt_road_normal")
+	if r_norm != null:
+		road_mat.set_shader_parameter("road_norm", r_norm)
+		road_mat.set_shader_parameter("has_road_norm", true)
 	mi.material_override = road_mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
@@ -411,39 +610,38 @@ static func _build_river(parent: Node3D, mats: Dictionary) -> Dictionary:
 		var v0: float = vs[i]
 		var v1: float = vs[i + 1]
 
+		# Godot 4 CW front-face winding pointing +Y
 		st.set_normal(Vector3.UP)
 		st.set_uv(Vector2(0.0, v0))
 		st.add_vertex(a)
 		st.set_normal(Vector3.UP)
+		st.set_uv(Vector2(0.0, v1))
+		st.add_vertex(c)
+		st.set_normal(Vector3.UP)
+		st.set_uv(Vector2(1.0, v0))
+		st.add_vertex(b)
+
+		st.set_normal(Vector3.UP)
 		st.set_uv(Vector2(1.0, v0))
 		st.add_vertex(b)
 		st.set_normal(Vector3.UP)
 		st.set_uv(Vector2(0.0, v1))
 		st.add_vertex(c)
-
-		st.set_normal(Vector3.UP)
-		st.set_uv(Vector2(1.0, v0))
-		st.add_vertex(b)
 		st.set_normal(Vector3.UP)
 		st.set_uv(Vector2(1.0, v1))
 		st.add_vertex(d)
-		st.set_normal(Vector3.UP)
-		st.set_uv(Vector2(0.0, v1))
-		st.add_vertex(c)
 
 	st.generate_tangents()
-	var water_mat := StandardMaterial3D.new()
-	water_mat.albedo_color = Color(0.16, 0.54, 0.66, 0.84)
-	water_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	water_mat.roughness = 0.08
-	water_mat.metallic = 0.14
-	water_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	water_mat.uv1_scale = Vector3(1.6, 1.0, 1.6)
+	var w_shader := Shader.new()
+	w_shader.code = WATER_SHADER_CODE
+	var water_mat := ShaderMaterial.new()
+	water_mat.shader = w_shader
+	water_mat.set_shader_parameter("is_sawah", 0.0)
+	water_mat.set_shader_parameter("flow_speed", 0.14)
 	var wn: Texture2D = _get_tex(mats, "water_normal")
 	if wn != null:
-		water_mat.normal_enabled = true
-		water_mat.normal_texture = wn
-		water_mat.normal_scale = 0.24
+		water_mat.set_shader_parameter("water_norm", wn)
+		water_mat.set_shader_parameter("has_water_norm", true)
 
 	var mi := MeshInstance3D.new()
 	mi.name = "VillageRiver"
@@ -569,26 +767,48 @@ static func _build_bridges(parent: Node3D, mats: Dictionary) -> Array[Node3D]:
 					rmi.basis = Basis.looking_at(diff.normalized(), Vector3.UP) * Basis(Vector3.RIGHT, PI * 0.5)
 					root.add_child(rmi)
 
-		# Approach earth/wood ramps connecting bridge ends snugly to terrain banks
+		# Smooth approach ramps & threshold aprons connecting bridge ends flush to raised dirt road (+0.21m)
 		for end_sign in [-1.0, 1.0]:
+			var is_b1_west: bool = (bi == 1 and end_sign < 0.0)
+			var ramp_ext: float = 1.55 if is_b1_west else 2.45
+			var lip_depth: float = 0.42 if is_b1_west else 0.85
+			var lip_off: float = 0.10 if is_b1_west else 0.22
 			var lz_end: float = end_sign * (blen * 0.5)
 			var y_end: float = deck_fn.call(lz_end)
-			var lz_out: float = end_sign * (blen * 0.5 + 1.8)
+			var lz_out: float = end_sign * (blen * 0.5 + ramp_ext)
 			var wx_out: float = bx + lz_out * sin(brot)
 			var wz_out: float = bz + lz_out * cos(brot)
-			var y_out: float = TerrainData.get_height(wx_out, wz_out) - 0.04
+			var y_out: float = TerrainData.get_height(wx_out, wz_out) + 0.21
 			var ramp_dx: float = absf(lz_out - lz_end)
 			var ramp_dy: float = y_out - y_end
 			var ramp_len: float = Vector2(ramp_dx, ramp_dy).length()
 			var ramp_mesh := BoxMesh.new()
-			ramp_mesh.size = Vector3(bw + 0.16, 0.22, ramp_len + 0.2)
+			ramp_mesh.size = Vector3(bw + 0.26, 0.28, ramp_len + 0.28)
 			var ramp := MeshInstance3D.new()
 			ramp.mesh = ramp_mesh
 			ramp.material_override = wood_mat
-			ramp.position = Vector3(0.0, (y_end + y_out) * 0.5 - 0.10, (lz_end + lz_out) * 0.5)
+			ramp.position = Vector3(0.0, (y_end + y_out) * 0.5 - 0.13, (lz_end + lz_out) * 0.5)
 			var dir_z: float = signf(lz_out - lz_end)
 			ramp.rotation.x = -atan2(ramp_dy, ramp_dx) * dir_z
 			root.add_child(ramp)
+
+			# Solid timber threshold lip hugging the dirt road surface seamlessly
+			var lip_mesh := BoxMesh.new()
+			lip_mesh.size = Vector3(bw + 0.34, 0.16, lip_depth)
+			var lip := MeshInstance3D.new()
+			lip.mesh = lip_mesh
+			lip.material_override = wood_mat
+			lip.position = Vector3(0.0, y_out - 0.08, lz_out + end_sign * lip_off)
+			root.add_child(lip)
+
+			# Stone/timber abutment footing anchored cleanly into the riverbank underneath the ramp
+			var abut_mesh := BoxMesh.new()
+			abut_mesh.size = Vector3(bw + 0.48, 1.35, 1.15)
+			var abut := MeshInstance3D.new()
+			abut.mesh = abut_mesh
+			abut.material_override = _get_mat(mats, "stone_foundation", Color(0.45, 0.43, 0.38), 0.88)
+			abut.position = Vector3(0.0, y_end - 0.72, lz_end + end_sign * 0.35)
+			root.add_child(abut)
 
 	return nodes
 
@@ -608,14 +828,14 @@ static func _build_soccer_pitch(parent: Node3D, mats: Dictionary) -> MeshInstanc
 	var mi := MeshInstance3D.new()
 	mi.name = "SoccerPitch"
 	mi.mesh = plane
-	mi.position = Vector3(loc_x, pad_y + 0.055, loc_z)
+	mi.position = Vector3(loc_x, pad_y + 0.085, loc_z)
 	mi.material_override = _get_mat(mats, "pitch_soccer", Color(0.24, 0.54, 0.20), 0.88)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
 	return mi
 
 
-static func _build_sawah_water(parent: Node3D, mats: Dictionary) -> StandardMaterial3D:
+static func _build_sawah_water(parent: Node3D, mats: Dictionary) -> Material:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var bund_st := SurfaceTool.new()
@@ -635,7 +855,6 @@ static func _build_sawah_water(parent: Node3D, mats: Dictionary) -> StandardMate
 			var cz: float = z_start + (float(gz) + 0.5) * cell_d
 			if not TerrainData.is_in_sawah(cx, cz):
 				continue
-			# Check corners remain outside road/river
 			var c_h: float = TerrainData.get_height(cx, cz)
 			var h_l: float = TerrainData.get_height(cx - cell_w * 0.35, cz)
 			var h_r: float = TerrainData.get_height(cx + cell_w * 0.35, cz)
@@ -654,27 +873,27 @@ static func _build_sawah_water(parent: Node3D, mats: Dictionary) -> StandardMate
 			var u0: float = float(gx) * 0.65
 			var v0: float = float(gz) * 0.65
 
+			# CW front-face winding pointing +Y
 			st.set_normal(Vector3.UP)
 			st.set_uv(Vector2(u0, v0))
 			st.add_vertex(a)
 			st.set_normal(Vector3.UP)
-			st.set_uv(Vector2(u0 + 0.65, v0))
-			st.add_vertex(b)
-			st.set_normal(Vector3.UP)
 			st.set_uv(Vector2(u0, v0 + 0.65))
 			st.add_vertex(c)
 			st.set_normal(Vector3.UP)
 			st.set_uv(Vector2(u0 + 0.65, v0))
 			st.add_vertex(b)
+			st.set_normal(Vector3.UP)
+			st.set_uv(Vector2(u0 + 0.65, v0))
+			st.add_vertex(b)
+			st.set_normal(Vector3.UP)
+			st.set_uv(Vector2(u0, v0 + 0.65))
+			st.add_vertex(c)
 			st.set_normal(Vector3.UP)
 			st.set_uv(Vector2(u0 + 0.65, v0 + 0.65))
 			st.add_vertex(d)
-			st.set_normal(Vector3.UP)
-			st.set_uv(Vector2(u0, v0 + 0.65))
-			st.add_vertex(c)
 			has_pool = true
 
-			# Low earthy terrace bund rims (pematang sawah) along front/sides so water sits neatly inside
 			var rim_h: float = 0.24
 			var rim_w: float = 0.28
 			var sides: Array = [
@@ -693,27 +912,28 @@ static func _build_sawah_water(parent: Node3D, mats: Dictionary) -> StandardMate
 				bund_st.set_normal(Vector3.UP)
 				bund_st.add_vertex(t0)
 				bund_st.set_normal(Vector3.UP)
-				bund_st.add_vertex(t1)
-				bund_st.set_normal(Vector3.UP)
 				bund_st.add_vertex(t2)
 				bund_st.set_normal(Vector3.UP)
 				bund_st.add_vertex(t1)
+				bund_st.set_normal(Vector3.UP)
+				bund_st.add_vertex(t1)
+				bund_st.set_normal(Vector3.UP)
+				bund_st.add_vertex(t2)
 				bund_st.set_normal(Vector3.UP)
 				bund_st.add_vertex(t3)
-				bund_st.set_normal(Vector3.UP)
-				bund_st.add_vertex(t2)
 
-	var sw_mat := StandardMaterial3D.new()
-	sw_mat.albedo_color = Color(0.24, 0.50, 0.56, 0.72)
-	sw_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	sw_mat.roughness = 0.06
-	sw_mat.metallic = 0.22
-	sw_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var sw_shader := Shader.new()
+	sw_shader.code = WATER_SHADER_CODE
+	var sw_mat := ShaderMaterial.new()
+	sw_mat.shader = sw_shader
+	sw_mat.set_shader_parameter("is_sawah", 1.0)
+	sw_mat.set_shader_parameter("flow_speed", 0.04)
+	sw_mat.set_shader_parameter("deep_col", Color(0.14, 0.28, 0.24))
+	sw_mat.set_shader_parameter("shallow_col", Color(0.24, 0.28, 0.18))
 	var wn: Texture2D = _get_tex(mats, "water_normal")
 	if wn != null:
-		sw_mat.normal_enabled = true
-		sw_mat.normal_texture = wn
-		sw_mat.normal_scale = 0.26
+		sw_mat.set_shader_parameter("water_norm", wn)
+		sw_mat.set_shader_parameter("has_water_norm", true)
 
 	if has_pool:
 		st.generate_tangents()
@@ -728,8 +948,8 @@ static func _build_sawah_water(parent: Node3D, mats: Dictionary) -> StandardMate
 		bund_mi.name = "SawahBunds"
 		bund_mi.mesh = bund_st.commit()
 		var bmat := StandardMaterial3D.new()
-		bmat.albedo_color = Color(0.32, 0.36, 0.20)
-		bmat.roughness = 0.94
+		bmat.albedo_color = Color(0.26, 0.30, 0.15)
+		bmat.roughness = 0.95
 		bmat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		bund_mi.material_override = bmat
 		bund_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -817,10 +1037,10 @@ static func _build_courtyard_aprons(parent: Node3D, mats: Dictionary) -> Node3D:
 		{"id": "ps", "cx": 28.0, "cz": 11.0, "rx": 7.8, "rz": 6.8}
 	]
 
-	var mat: StandardMaterial3D = _get_mat(mats, "dirt_road", Color(0.84, 0.63, 0.42), 0.88).duplicate()
-	mat.albedo_color = Color(1.04, 0.99, 0.92)
+	var mat: StandardMaterial3D = _get_mat(mats, "dirt_road", Color(0.52, 0.38, 0.25), 0.90).duplicate()
+	mat.albedo_color = Color(0.76, 0.68, 0.56)
 	mat.uv1_scale = Vector3(1.0, 1.0, 1.0)
-	mat.roughness = 0.90
+	mat.roughness = 0.92
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 
 	var segs: int = 28
@@ -901,7 +1121,7 @@ static func _build_courtyard_aprons(parent: Node3D, mats: Dictionary) -> Node3D:
 	return root
 
 
-static func _build_backyard_sawah(parent: Node3D, sawah_water_mat: StandardMaterial3D, mats: Dictionary) -> Node3D:
+static func _build_backyard_sawah(parent: Node3D, sawah_water_mat: Material, mats: Dictionary) -> Node3D:
 	# 3 terraced reflective rice paddy plots directly behind rumah & kebun (visible from hero camera!)
 	var root := Node3D.new()
 	root.name = "BackyardSawahPlots"
@@ -960,20 +1180,20 @@ static func _build_backyard_sawah(parent: Node3D, sawah_water_mat: StandardMater
 		water_st.set_uv(Vector2(u0, 0.0))
 		water_st.add_vertex(a)
 		water_st.set_normal(Vector3.UP)
-		water_st.set_uv(Vector2(u0 + 1.0, 0.0))
-		water_st.add_vertex(b)
-		water_st.set_normal(Vector3.UP)
 		water_st.set_uv(Vector2(u0, 1.0))
 		water_st.add_vertex(c)
 		water_st.set_normal(Vector3.UP)
 		water_st.set_uv(Vector2(u0 + 1.0, 0.0))
 		water_st.add_vertex(b)
+		water_st.set_normal(Vector3.UP)
+		water_st.set_uv(Vector2(u0 + 1.0, 0.0))
+		water_st.add_vertex(b)
+		water_st.set_normal(Vector3.UP)
+		water_st.set_uv(Vector2(u0, 1.0))
+		water_st.add_vertex(c)
 		water_st.set_normal(Vector3.UP)
 		water_st.set_uv(Vector2(u0 + 1.0, 1.0))
 		water_st.add_vertex(d)
-		water_st.set_normal(Vector3.UP)
-		water_st.set_uv(Vector2(u0, 1.0))
-		water_st.add_vertex(c)
 
 		# Submerged muddy bed so reflective water looks rich and deep
 		var bed_mesh := BoxMesh.new()
@@ -1012,6 +1232,80 @@ static func _build_backyard_sawah(parent: Node3D, sawah_water_mat: StandardMater
 	return root
 
 
+static func _build_riverbank_stones(parent: Node3D, mats: Dictionary) -> MultiMeshInstance3D:
+	var stone_mat: StandardMaterial3D = _get_mat(mats, "stone_foundation", Color(0.46, 0.45, 0.41), 0.82).duplicate()
+	stone_mat.uv1_triplanar = true
+	stone_mat.roughness = 0.72
+	stone_mat.albedo_color = Color(0.92, 0.91, 0.86)
+	stone_mat.vertex_color_use_as_albedo = true
+
+	var sph := SphereMesh.new()
+	sph.radius = 0.5
+	sph.height = 0.62
+	sph.radial_segments = 10
+	sph.rings = 6
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 202606
+
+	var xforms: Array[Transform3D] = []
+	var tints: Array[Color] = []
+
+	# Smooth stepping pebbles leading from north bank down to Mandi Sungai (-18.5, 9.5)
+	var step_pts: Array[Vector2] = [
+		Vector2(-18.6, 5.2), Vector2(-18.1, 5.9), Vector2(-18.8, 6.6),
+		Vector2(-18.3, 7.3), Vector2(-18.7, 8.0), Vector2(-18.2, 8.7)
+	]
+	for sp in step_pts:
+		var sy: float = TerrainData.get_height(sp.x, sp.y)
+		var sx: float = rng.randf_range(0.55, 0.82)
+		var sz: float = rng.randf_range(0.48, 0.72)
+		var basis := Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(sx, 0.28, sz))
+		xforms.append(Transform3D(basis, Vector3(sp.x, sy - 0.01, sp.y)))
+		tints.append(Color(0.84, 0.80, 0.72).lerp(Color(0.68, 0.68, 0.64), rng.randf()))
+
+	# Sculpted rounded river boulders & shore pebbles around Mandi Sungai and bridge abutments
+	var anchors: Array[Vector2] = [
+		Vector2(-20.4, 7.2), Vector2(-16.2, 6.8), Vector2(-15.0, 9.8),
+		Vector2(-21.6, 13.8), Vector2(-15.2, 14.0), Vector2(-27.8, 7.2),
+		Vector2(-27.2, 13.6), Vector2(-7.8, 20.6), Vector2(-13.8, 20.2),
+		Vector2(-13.6, 27.6), Vector2(-7.6, 27.4)
+	]
+	for anc in anchors:
+		var cluster_n: int = rng.randi_range(2, 3)
+		for ci in range(cluster_n):
+			var px: float = anc.x + rng.randf_range(-1.3, 1.3)
+			var pz: float = anc.y + rng.randf_range(-1.2, 1.2)
+			if TerrainData.on_bridge(px, pz):
+				continue
+			var py: float = TerrainData.get_height(px, pz)
+			var s_main: float = rng.randf_range(0.55, 1.25) if ci == 0 else rng.randf_range(0.32, 0.68)
+			var sy_sc: float = s_main * rng.randf_range(0.42, 0.66)
+			var rot := Vector3(rng.randf_range(-0.14, 0.14), rng.randf_range(0.0, TAU), rng.randf_range(-0.14, 0.14))
+			var basis := Basis.from_euler(rot).scaled(Vector3(s_main * rng.randf_range(0.85, 1.25), sy_sc, s_main * rng.randf_range(0.82, 1.18)))
+			var y_pos: float = maxf(py, TerrainData.WATER_LEVEL - 0.18) - sy_sc * 0.18
+			xforms.append(Transform3D(basis, Vector3(px, y_pos, pz)))
+			var mossy: bool = py < TerrainData.WATER_LEVEL + 0.35
+			var col := Color(0.54, 0.58, 0.52) if mossy else Color(0.68, 0.66, 0.60)
+			tints.append(col.lerp(Color(0.44, 0.48, 0.48), rng.randf_range(0.0, 0.45)))
+
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = sph
+	mm.instance_count = xforms.size()
+	for i in range(xforms.size()):
+		mm.set_instance_transform(i, xforms[i])
+		mm.set_instance_color(i, tints[i])
+
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "RiverbankStones"
+	mmi.multimesh = mm
+	mmi.material_override = stone_mat
+	parent.add_child(mmi)
+	return mmi
+
+
 ## Public entry point called by main.gd.
 static func build(parent: Node3D, mats: Dictionary) -> Dictionary:
 	var root := Node3D.new()
@@ -1023,8 +1317,9 @@ static func build(parent: Node3D, mats: Dictionary) -> Dictionary:
 	_build_courtyard_aprons(root, mats)
 	var river: Dictionary = _build_river(root, mats)
 	var bridge_nodes: Array[Node3D] = _build_bridges(root, mats)
+	_build_riverbank_stones(root, mats)
 	_build_soccer_pitch(root, mats)
-	var sawah_water_mat: StandardMaterial3D = _build_sawah_water(root, mats)
+	var sawah_water_mat: Material = _build_sawah_water(root, mats)
 	_build_backyard_sawah(root, sawah_water_mat, mats)
 	var mist_root: Node3D = _build_mountain_mist(root)
 
@@ -1034,20 +1329,29 @@ static func build(parent: Node3D, mats: Dictionary) -> Dictionary:
 		"water_mat": river["mat"],
 		"sawah_water_mat": sawah_water_mat,
 		"bridge_nodes": bridge_nodes,
-		"mist_root": mist_root
+		"mist_root": mist_root,
+		"water_time": 0.0
 	}
 
 
 ## Animates scrolling water ripples for the meandering river and flooded sawah pools.
 static func update(ctx: Dictionary, dt: float) -> void:
-	if ctx.has("water_mat") and ctx["water_mat"] is StandardMaterial3D:
-		var wm: StandardMaterial3D = ctx["water_mat"]
-		wm.uv1_offset.y += dt * 0.14
-		wm.uv1_offset.x += dt * 0.025
-	if ctx.has("sawah_water_mat") and ctx["sawah_water_mat"] is StandardMaterial3D:
-		var sm: StandardMaterial3D = ctx["sawah_water_mat"]
-		sm.uv1_offset.x += dt * 0.02
-		sm.uv1_offset.y += dt * 0.014
+	var wt: float = float(ctx.get("water_time", 0.0)) + dt
+	ctx["water_time"] = wt
+	if ctx.has("water_mat"):
+		var wm: Variant = ctx["water_mat"]
+		if wm is ShaderMaterial:
+			(wm as ShaderMaterial).set_shader_parameter("flow_time", wt)
+		elif wm is StandardMaterial3D:
+			(wm as StandardMaterial3D).uv1_offset.y += dt * 0.14
+			(wm as StandardMaterial3D).uv1_offset.x += dt * 0.025
+	if ctx.has("sawah_water_mat"):
+		var sm: Variant = ctx["sawah_water_mat"]
+		if sm is ShaderMaterial:
+			(sm as ShaderMaterial).set_shader_parameter("flow_time", wt)
+		elif sm is StandardMaterial3D:
+			(sm as StandardMaterial3D).uv1_offset.x += dt * 0.02
+			(sm as StandardMaterial3D).uv1_offset.y += dt * 0.014
 	if ctx.has("mist_root") and ctx["mist_root"] is Node3D:
 		var mr: Node3D = ctx["mist_root"]
 		mr.rotation.y += dt * 0.008

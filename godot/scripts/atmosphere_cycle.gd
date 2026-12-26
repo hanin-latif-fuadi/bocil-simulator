@@ -184,60 +184,60 @@ const SKY_KEYS: Array[Dictionary] = [
 		"fog_col": Color(0.84, 0.70, 0.66), "fog_d": 0.0030, "night": 0.36, "gold": 0.65, "lamp": 0.45
 	},
 	{
-		"m": 400.0, # 06:40 Pagi lembut berkabut tipis
-		"top": Color(0.26, 0.58, 0.90), "mid": Color(0.56, 0.80, 0.95), "hor": Color(0.96, 0.90, 0.76), "gnd": Color(0.26, 0.38, 0.26),
-		"cl_lit": Color(1.00, 0.97, 0.90), "cl_sh": Color(0.68, 0.71, 0.85),
-		"sun_col": Color(1.00, 0.92, 0.76), "sun_e": 1.05, "amb_e": 0.46,
-		"fog_col": Color(0.86, 0.86, 0.78), "fog_d": 0.0024, "night": 0.04, "gold": 0.35, "lamp": 0.0
+		"m": 400.0, # 06:40 Pagi lembah berkabut sage-krem
+		"top": Color(0.22, 0.46, 0.72), "mid": Color(0.48, 0.68, 0.80), "hor": Color(0.88, 0.83, 0.70), "gnd": Color(0.22, 0.30, 0.20),
+		"cl_lit": Color(0.98, 0.94, 0.85), "cl_sh": Color(0.58, 0.64, 0.68),
+		"sun_col": Color(1.00, 0.90, 0.70), "sun_e": 1.18, "amb_e": 0.40,
+		"fog_col": Color(0.75, 0.80, 0.72), "fog_d": 0.0031, "night": 0.04, "gold": 0.36, "lamp": 0.0
 	},
 	{
-		"m": 520.0, # 08:40 Pagi Studio Ghibli ikonik!
-		"top": Color(0.29, 0.61, 0.91), "mid": Color(0.56, 0.80, 0.95), "hor": Color(0.96, 0.92, 0.80), "gnd": Color(0.28, 0.42, 0.28),
-		"cl_lit": Color(1.00, 0.97, 0.92), "cl_sh": Color(0.68, 0.70, 0.85),
-		"sun_col": Color(1.00, 0.94, 0.80), "sun_e": 1.18, "amb_e": 0.48,
-		"fog_col": Color(0.85, 0.88, 0.84), "fog_d": 0.0019, "night": 0.0, "gold": 0.14, "lamp": 0.0
+		"m": 520.0, # 08:40 Pagi Rinjani/Raung cerah hangat
+		"top": Color(0.22, 0.48, 0.76), "mid": Color(0.48, 0.70, 0.82), "hor": Color(0.90, 0.84, 0.70), "gnd": Color(0.23, 0.32, 0.21),
+		"cl_lit": Color(0.99, 0.95, 0.88), "cl_sh": Color(0.58, 0.65, 0.72),
+		"sun_col": Color(1.00, 0.92, 0.76), "sun_e": 1.32, "amb_e": 0.42,
+		"fog_col": Color(0.75, 0.80, 0.72), "fog_d": 0.0027, "night": 0.0, "gold": 0.16, "lamp": 0.0
 	},
 	{
-		"m": 750.0, # 12:30 Siang cerulean cerah
-		"top": Color(0.25, 0.58, 0.92), "mid": Color(0.52, 0.79, 0.96), "hor": Color(0.93, 0.92, 0.84), "gnd": Color(0.30, 0.44, 0.29),
-		"cl_lit": Color(1.00, 0.98, 0.94), "cl_sh": Color(0.66, 0.71, 0.86),
-		"sun_col": Color(1.00, 0.96, 0.86), "sun_e": 1.24, "amb_e": 0.50,
-		"fog_col": Color(0.82, 0.88, 0.88), "fog_d": 0.0018, "night": 0.0, "gold": 0.04, "lamp": 0.0
+		"m": 750.0, # 12:30 Siang biru-teal menuju horizon krem-emas tipis
+		"top": Color(0.20, 0.47, 0.78), "mid": Color(0.45, 0.69, 0.84), "hor": Color(0.88, 0.84, 0.74), "gnd": Color(0.24, 0.33, 0.21),
+		"cl_lit": Color(0.99, 0.96, 0.90), "cl_sh": Color(0.58, 0.64, 0.73),
+		"sun_col": Color(1.00, 0.94, 0.82), "sun_e": 1.38, "amb_e": 0.44,
+		"fog_col": Color(0.74, 0.80, 0.74), "fog_d": 0.0026, "night": 0.0, "gold": 0.05, "lamp": 0.0
 	},
 	{
-		"m": 930.0, # 15:30 Sore Golden Hour awal
-		"top": Color(0.30, 0.52, 0.84), "mid": Color(0.68, 0.72, 0.86), "hor": Color(0.99, 0.78, 0.56), "gnd": Color(0.30, 0.34, 0.22),
-		"cl_lit": Color(1.00, 0.91, 0.72), "cl_sh": Color(0.66, 0.58, 0.76),
-		"sun_col": Color(1.00, 0.78, 0.48), "sun_e": 1.06, "amb_e": 0.42,
-		"fog_col": Color(0.94, 0.78, 0.62), "fog_d": 0.0023, "night": 0.0, "gold": 0.78, "lamp": 0.12
+		"m": 930.0, # 15:30 Sore hangat keemasan awal
+		"top": Color(0.25, 0.45, 0.72), "mid": Color(0.62, 0.66, 0.74), "hor": Color(0.95, 0.76, 0.54), "gnd": Color(0.24, 0.28, 0.18),
+		"cl_lit": Color(1.00, 0.88, 0.68), "cl_sh": Color(0.58, 0.54, 0.62),
+		"sun_col": Color(1.00, 0.78, 0.48), "sun_e": 1.20, "amb_e": 0.38,
+		"fog_col": Color(0.86, 0.74, 0.58), "fog_d": 0.0029, "night": 0.0, "gold": 0.72, "lamp": 0.12
 	},
 	{
-		"m": 1020.0, # 17:00 Sore Golden Hour aprikot-emas
-		"top": Color(0.34, 0.38, 0.68), "mid": Color(0.80, 0.54, 0.52), "hor": Color(1.00, 0.62, 0.36), "gnd": Color(0.24, 0.22, 0.16),
-		"cl_lit": Color(1.00, 0.80, 0.50), "cl_sh": Color(0.54, 0.42, 0.62),
-		"sun_col": Color(1.00, 0.62, 0.30), "sun_e": 0.86, "amb_e": 0.34,
-		"fog_col": Color(0.90, 0.62, 0.46), "fog_d": 0.0028, "night": 0.14, "gold": 1.0, "lamp": 0.58
+		"m": 1005.0, # 16:45 Golden Hour Rinjani (kabut keemasan hangat!)
+		"top": Color(0.28, 0.36, 0.60), "mid": Color(0.74, 0.54, 0.48), "hor": Color(0.98, 0.64, 0.38), "gnd": Color(0.21, 0.20, 0.14),
+		"cl_lit": Color(1.00, 0.80, 0.50), "cl_sh": Color(0.50, 0.42, 0.56),
+		"sun_col": Color(1.00, 0.64, 0.32), "sun_e": 0.96, "amb_e": 0.32,
+		"fog_col": Color(0.88, 0.74, 0.56), "fog_d": 0.0032, "night": 0.12, "gold": 1.0, "lamp": 0.54
 	},
 	{
 		"m": 1080.0, # 18:00 Magrib ungu-mawar
 		"top": Color(0.18, 0.18, 0.46), "mid": Color(0.46, 0.28, 0.48), "hor": Color(0.90, 0.44, 0.40), "gnd": Color(0.12, 0.12, 0.18),
 		"cl_lit": Color(0.96, 0.58, 0.52), "cl_sh": Color(0.30, 0.24, 0.44),
-		"sun_col": Color(0.96, 0.48, 0.34), "sun_e": 0.50, "amb_e": 0.28,
-		"fog_col": Color(0.48, 0.32, 0.44), "fog_d": 0.0031, "night": 0.58, "gold": 0.55, "lamp": 0.94
+		"sun_col": Color(0.96, 0.48, 0.34), "sun_e": 0.52, "amb_e": 0.28,
+		"fog_col": Color(0.48, 0.32, 0.44), "fog_d": 0.0033, "night": 0.58, "gold": 0.55, "lamp": 0.94
 	},
 	{
 		"m": 1135.0, # 18:55 Malam biru indigo mulai
 		"top": Color(0.05, 0.10, 0.28), "mid": Color(0.10, 0.17, 0.38), "hor": Color(0.18, 0.25, 0.44), "gnd": Color(0.06, 0.09, 0.16),
 		"cl_lit": Color(0.46, 0.52, 0.72), "cl_sh": Color(0.16, 0.20, 0.38),
 		"sun_col": Color(0.58, 0.72, 0.98), "sun_e": 0.34, "amb_e": 0.32,
-		"fog_col": Color(0.12, 0.18, 0.34), "fog_d": 0.0032, "night": 0.95, "gold": 0.05, "lamp": 1.0
+		"fog_col": Color(0.12, 0.18, 0.34), "fog_d": 0.0033, "night": 0.95, "gold": 0.05, "lamp": 1.0
 	},
 	{
 		"m": 1440.0, # 24:00 wrap
 		"top": Color(0.04, 0.08, 0.22), "mid": Color(0.08, 0.14, 0.32), "hor": Color(0.14, 0.20, 0.38), "gnd": Color(0.05, 0.08, 0.14),
 		"cl_lit": Color(0.42, 0.48, 0.68), "cl_sh": Color(0.14, 0.18, 0.34),
 		"sun_col": Color(0.56, 0.70, 0.98), "sun_e": 0.30, "amb_e": 0.32,
-		"fog_col": Color(0.10, 0.15, 0.30), "fog_d": 0.0032, "night": 1.0, "gold": 0.0, "lamp": 1.0
+		"fog_col": Color(0.10, 0.15, 0.30), "fog_d": 0.0033, "night": 1.0, "gold": 0.0, "lamp": 1.0
 	}
 ]
 
@@ -257,27 +257,27 @@ static func setup(parent: Node3D) -> Dictionary:
 	env.sky = sky
 
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_sky_contribution = 0.80
-	env.ambient_light_energy = 0.48
+	env.ambient_light_sky_contribution = 0.78
+	env.ambient_light_energy = 0.42
 
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 0.92
+	env.tonemap_exposure = 0.86
 
-	# Soft anime bloom for lamps, sun rim, and glowing windows
+	# Subtle warm bloom for water sun-sparkles & night lamps
 	env.glow_enabled = true
-	env.glow_intensity = 0.34
-	env.glow_strength = 0.72
-	env.glow_bloom = 0.06
-	env.glow_hdr_threshold = 1.02
+	env.glow_intensity = 0.30
+	env.glow_strength = 0.68
+	env.glow_bloom = 0.05
+	env.glow_hdr_threshold = 1.05
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 
-	# Gentle pastel aerial depth fog so distant hills melt smoothly into the cream-blue sky
+	# Layered sage-cream highland haze (Ref 1 & 2 aerial perspective)
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-	env.fog_light_color = Color(0.85, 0.88, 0.84)
-	env.fog_density = 0.0020
-	env.fog_aerial_perspective = 0.58
-	env.fog_sky_affect = 0.16
+	env.fog_light_color = Color(0.75, 0.80, 0.72)
+	env.fog_density = 0.0027
+	env.fog_aerial_perspective = 0.70
+	env.fog_sky_affect = 0.18
 
 	var world_env := WorldEnvironment.new()
 	world_env.name = "WorldEnvironment"
@@ -286,16 +286,16 @@ static func setup(parent: Node3D) -> Dictionary:
 
 	var sun := DirectionalLight3D.new()
 	sun.name = "SunLight"
-	sun.light_color = Color(1.0, 0.94, 0.80)
-	sun.light_energy = 1.18
+	sun.light_color = Color(1.0, 0.92, 0.76)
+	sun.light_energy = 1.32
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = 130.0
 	sun.directional_shadow_fade_start = 0.82
 	sun.shadow_bias = 0.035
 	sun.shadow_normal_bias = 1.35
-	sun.shadow_blur = 1.6
-	sun.rotation_degrees = Vector3(-42.0, -35.0, 0.0)
+	sun.shadow_blur = 1.2
+	sun.rotation_degrees = Vector3(-38.0, -35.0, 0.0)
 	parent.add_child(sun)
 
 	var ctx: Dictionary = {
@@ -372,9 +372,9 @@ static func update_time(ctx: Dictionary, minute: float, elapsed: float) -> Dicti
 	var env: Environment = ctx["env"]
 	var mist_wave: float = sin(elapsed * 0.12) * 0.00022
 	env.fog_light_color = fog_col
-	env.fog_density = clampf(fog_d + mist_wave, 0.0016, 0.0034)
+	env.fog_density = clampf(fog_d + mist_wave, 0.0024, 0.0036)
 	env.ambient_light_energy = amb_e
-	env.tonemap_exposure = lerpf(0.92, 0.98, night_f)
+	env.tonemap_exposure = lerpf(0.86, 0.94, night_f)
 
 	return {
 		"night_factor": night_f,

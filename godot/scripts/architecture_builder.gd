@@ -146,51 +146,51 @@ static func _prepare_materials(mats: Dictionary) -> Dictionary:
 	out["mushola_sign"] = _get_mat(mats, "mushola_sign", Color(0.14, 0.44, 0.30), 0.48)
 	out["alas_sign"] = _get_mat(mats, "alas_sign", Color(0.36, 0.24, 0.12), 0.72)
 
-	# Keep custom-UV roof, well cylinder, dome, and bamboo untouched for clean wrapping — soft matte Ghibli finish!
-	out["roof_genteng"] = _tint_variant(base_roof, Color(1.02, 0.96, 0.90), 0.88, 0.0)
-	out["roof_blue"] = _tint_variant(base_roof_blue, Color(0.94, 0.96, 1.00), 0.86, 0.0)
-	out["roof_green"] = _tint_variant(base_roof_green, Color(0.94, 0.98, 0.92), 0.86, 0.0)
-	out["thatched_roof"] = _tint_variant(base_thatched, Color(1.02, 0.96, 0.86), 0.95, 0.0)
-	out["brick_well"] = _tint_variant(base_brick, Color(1.00, 0.95, 0.90), 0.90, 0.0)
-	out["mushola_dome"] = _tint_variant(base_dome, Color(0.94, 0.99, 0.94), 0.56, 0.14)
-	out["bamboo"] = _tint_variant(base_bamboo, Color(1.02, 0.98, 0.88), 0.86, 0.0)
+	# Mature weathered Indonesian rural materials harmonizing with v0.7 semi-realistic environment
+	out["roof_genteng"] = _tint_variant(base_roof, Color(0.92, 0.80, 0.72), 0.90, 0.0)
+	out["roof_blue"] = _tint_variant(base_roof_blue, Color(0.76, 0.82, 0.88), 0.88, 0.0)
+	out["roof_green"] = _tint_variant(base_roof_green, Color(0.78, 0.86, 0.76), 0.88, 0.0)
+	out["thatched_roof"] = _tint_variant(base_thatched, Color(0.92, 0.86, 0.74), 0.96, 0.0)
+	out["brick_well"] = _tint_variant(base_brick, Color(0.90, 0.82, 0.76), 0.92, 0.0)
+	out["mushola_dome"] = _tint_variant(base_dome, Color(0.84, 0.92, 0.84), 0.56, 0.14)
+	out["bamboo"] = _tint_variant(base_bamboo, Color(0.92, 0.88, 0.76), 0.88, 0.0)
 
-	# Triplanar PBR variants with velvety painterly roughness (~0.86-0.92)
-	out["roof_canopy"] = _tint_triplanar_variant(base_roof, Color(1.02, 0.96, 0.90), Vector3(0.45, 0.45, 0.45), 0.88)
-	out["roof_blue_canopy"] = _tint_triplanar_variant(base_roof_blue, Color(0.94, 0.96, 1.00), Vector3(0.45, 0.45, 0.45), 0.86)
-	out["roof_green_canopy"] = _tint_triplanar_variant(base_roof_green, Color(0.94, 0.98, 0.92), Vector3(0.45, 0.45, 0.45), 0.86)
-	out["woven_bamboo"] = _tint_triplanar_variant(base_woven_bamboo, Color(1.02, 0.96, 0.88), Vector3(0.68, 0.68, 0.68), 0.88)
-	out["thatched_canopy"] = _tint_triplanar_variant(base_thatched, Color(1.02, 0.96, 0.86), Vector3(0.55, 0.55, 0.55), 0.95)
-	out["plaster_wall"] = _tint_triplanar_variant(base_plaster, Color(1.02, 0.99, 0.93), Vector3(0.34, 0.34, 0.34), 0.90)
-	out["brick_wall"] = _tint_triplanar_variant(base_brick, Color(1.00, 0.95, 0.90), Vector3(0.42, 0.42, 0.42), 0.90)
-	out["stone_foundation"] = _tint_triplanar_variant(base_stone, Color(0.98, 0.96, 0.94), Vector3(0.44, 0.44, 0.44), 0.92)
-	out["step_stone"] = _tint_triplanar_variant(base_stone, Color(1.38, 1.32, 1.18), Vector3(0.85, 0.85, 0.85), 0.90)
-	out["wood_plank"] = _tint_triplanar_variant(base_wood, Color(1.02, 0.96, 0.90), Vector3(0.55, 0.55, 0.55), 0.88)
-	out["wood_dark"] = _tint_triplanar_variant(base_dark_wood, Color(1.04, 0.94, 0.92), Vector3(0.65, 0.65, 0.65), 0.88)
-	out["wood_trim"] = _tint_triplanar_variant(base_dark_wood, Color(1.24, 1.14, 1.06), Vector3(0.75, 0.75, 0.75), 0.88)
-	out["concrete"] = _tint_triplanar_variant(base_concrete, Color(1.00, 0.98, 0.94), Vector3(0.32, 0.32, 0.32), 0.90)
-	out["concrete_tile"] = _tint_triplanar_variant(base_concrete, Color(1.10, 1.06, 0.99), Vector3(0.52, 0.52, 0.52), 0.86)
-	out["white_paint"] = _tint_triplanar_variant(base_plaster, Color(1.04, 1.03, 0.99), Vector3(0.55, 0.55, 0.55), 0.86)
-	out["school_green"] = _tint_triplanar_variant(base_plaster, Color(0.20, 0.44, 0.32), Vector3(0.45, 0.45, 0.45), 0.86)
-	out["mushola_trim"] = _tint_triplanar_variant(base_plaster, Color(0.24, 0.54, 0.42), Vector3(0.45, 0.45, 0.45), 0.86)
-	out["blue_wall"] = _tint_triplanar_variant(base_plaster, Color(0.82, 0.90, 0.96), Vector3(0.36, 0.36, 0.36), 0.88)
-	out["shutter_metal"] = _tint_variant(base_corrugated, Color(0.96, 0.98, 1.00), 0.62, 0.46)
-	out["corrugated_silver"] = _tint_variant(base_corrugated, Color(1.02, 1.05, 1.10), 0.58, 0.48)
-	out["blue_canopy"] = _tint_variant(base_corrugated, Color(0.26, 0.56, 0.90), 0.64, 0.24)
-	out["metal_dark"] = _tint_triplanar_variant(base_iron, Color(1.02, 1.00, 1.04), Vector3(1.1, 1.1, 1.1), 0.68)
-	out["ridge_clay"] = _tint_triplanar_variant(base_roof, Color(0.88, 0.72, 0.62), Vector3(0.85, 0.85, 0.85), 0.88)
-	out["ridge_blue"] = _tint_triplanar_variant(base_roof_blue, Color(0.84, 0.90, 0.98), Vector3(0.85, 0.85, 0.85), 0.84)
-	out["ridge_green"] = _tint_triplanar_variant(base_roof_green, Color(0.84, 0.96, 0.86), Vector3(0.85, 0.85, 0.85), 0.84)
+	# Triplanar PBR variants with natural weathered tones
+	out["roof_canopy"] = _tint_triplanar_variant(base_roof, Color(0.92, 0.80, 0.72), Vector3(0.45, 0.45, 0.45), 0.90)
+	out["roof_blue_canopy"] = _tint_triplanar_variant(base_roof_blue, Color(0.76, 0.82, 0.88), Vector3(0.45, 0.45, 0.45), 0.88)
+	out["roof_green_canopy"] = _tint_triplanar_variant(base_roof_green, Color(0.78, 0.86, 0.76), Vector3(0.45, 0.45, 0.45), 0.88)
+	out["woven_bamboo"] = _tint_triplanar_variant(base_woven_bamboo, Color(0.92, 0.86, 0.74), Vector3(0.68, 0.68, 0.68), 0.90)
+	out["thatched_canopy"] = _tint_triplanar_variant(base_thatched, Color(0.92, 0.86, 0.74), Vector3(0.55, 0.55, 0.55), 0.96)
+	out["plaster_wall"] = _tint_triplanar_variant(base_plaster, Color(0.94, 0.90, 0.82), Vector3(0.34, 0.34, 0.34), 0.92)
+	out["brick_wall"] = _tint_triplanar_variant(base_brick, Color(0.90, 0.82, 0.76), Vector3(0.42, 0.42, 0.42), 0.92)
+	out["stone_foundation"] = _tint_triplanar_variant(base_stone, Color(0.84, 0.82, 0.78), Vector3(0.44, 0.44, 0.44), 0.94)
+	out["step_stone"] = _tint_triplanar_variant(base_stone, Color(1.16, 1.12, 1.00), Vector3(0.85, 0.85, 0.85), 0.92)
+	out["wood_plank"] = _tint_triplanar_variant(base_wood, Color(0.90, 0.82, 0.74), Vector3(0.55, 0.55, 0.55), 0.90)
+	out["wood_dark"] = _tint_triplanar_variant(base_dark_wood, Color(0.92, 0.82, 0.76), Vector3(0.65, 0.65, 0.65), 0.90)
+	out["wood_trim"] = _tint_triplanar_variant(base_dark_wood, Color(1.08, 0.98, 0.88), Vector3(0.75, 0.75, 0.75), 0.90)
+	out["concrete"] = _tint_triplanar_variant(base_concrete, Color(0.88, 0.86, 0.80), Vector3(0.32, 0.32, 0.32), 0.92)
+	out["concrete_tile"] = _tint_triplanar_variant(base_concrete, Color(0.98, 0.94, 0.86), Vector3(0.52, 0.52, 0.52), 0.88)
+	out["white_paint"] = _tint_triplanar_variant(base_plaster, Color(0.96, 0.94, 0.88), Vector3(0.55, 0.55, 0.55), 0.88)
+	out["school_green"] = _tint_triplanar_variant(base_plaster, Color(0.18, 0.38, 0.26), Vector3(0.45, 0.45, 0.45), 0.88)
+	out["mushola_trim"] = _tint_triplanar_variant(base_plaster, Color(0.20, 0.46, 0.34), Vector3(0.45, 0.45, 0.45), 0.88)
+	out["blue_wall"] = _tint_triplanar_variant(base_plaster, Color(0.72, 0.80, 0.86), Vector3(0.36, 0.36, 0.36), 0.90)
+	out["shutter_metal"] = _tint_variant(base_corrugated, Color(0.88, 0.90, 0.92), 0.64, 0.44)
+	out["corrugated_silver"] = _tint_variant(base_corrugated, Color(0.92, 0.94, 0.98), 0.60, 0.46)
+	out["blue_canopy"] = _tint_variant(base_corrugated, Color(0.22, 0.48, 0.78), 0.66, 0.22)
+	out["metal_dark"] = _tint_triplanar_variant(base_iron, Color(0.92, 0.90, 0.94), Vector3(1.1, 1.1, 1.1), 0.70)
+	out["ridge_clay"] = _tint_triplanar_variant(base_roof, Color(0.78, 0.64, 0.54), Vector3(0.85, 0.85, 0.85), 0.90)
+	out["ridge_blue"] = _tint_triplanar_variant(base_roof_blue, Color(0.72, 0.78, 0.86), Vector3(0.85, 0.85, 0.85), 0.86)
+	out["ridge_green"] = _tint_triplanar_variant(base_roof_green, Color(0.72, 0.84, 0.74), Vector3(0.85, 0.85, 0.85), 0.86)
 	out["soil_tilled"] = _triplanar_variant(base_soil, Vector3(0.75, 0.75, 0.75))
-	out["shutter_green"] = _tint_triplanar_variant(base_dark_wood, Color(0.30, 0.58, 0.44), Vector3(0.95, 0.95, 0.95), 0.86)
-	out["shutter_teak"] = _tint_triplanar_variant(base_dark_wood, Color(0.92, 0.78, 0.66), Vector3(0.95, 0.95, 0.95), 0.86)
-	out["chalkboard"] = _tint_triplanar_variant(base_concrete, Color(0.16, 0.22, 0.20), Vector3(1.0, 1.0, 1.0), 0.92)
-	out["terracotta_pot"] = _tint_triplanar_variant(base_roof, Color(1.06, 0.92, 0.80), Vector3(1.2, 1.2, 1.2), 0.86)
-	out["tikar_mat"] = _tint_triplanar_variant(base_bamboo, Color(1.14, 1.04, 0.80), Vector3(1.4, 1.4, 1.4), 0.90)
+	out["shutter_green"] = _tint_triplanar_variant(base_dark_wood, Color(0.26, 0.48, 0.36), Vector3(0.95, 0.95, 0.95), 0.88)
+	out["shutter_teak"] = _tint_triplanar_variant(base_dark_wood, Color(0.84, 0.70, 0.58), Vector3(0.95, 0.95, 0.95), 0.88)
+	out["chalkboard"] = _tint_triplanar_variant(base_concrete, Color(0.14, 0.20, 0.18), Vector3(1.0, 1.0, 1.0), 0.92)
+	out["terracotta_pot"] = _tint_triplanar_variant(base_roof, Color(0.94, 0.80, 0.68), Vector3(1.2, 1.2, 1.2), 0.88)
+	out["tikar_mat"] = _tint_triplanar_variant(base_bamboo, Color(1.02, 0.92, 0.70), Vector3(1.4, 1.4, 1.4), 0.92)
 
-	# Striped canvas awnings (soft warm matte cotton feel!)
-	out["awning_red_white"] = _make_striped_awning_mat(Color(0.82, 0.22, 0.20), Color(0.97, 0.94, 0.88))
-	out["awning_blue_white"] = _make_striped_awning_mat(Color(0.20, 0.48, 0.82), Color(0.97, 0.95, 0.90))
+	# Striped canvas awnings (weathered warm cotton)
+	out["awning_red_white"] = _make_striped_awning_mat(Color(0.74, 0.20, 0.18), Color(0.92, 0.88, 0.80))
+	out["awning_blue_white"] = _make_striped_awning_mat(Color(0.18, 0.42, 0.72), Color(0.92, 0.90, 0.82))
 
 	# Small prop & accent materials
 	out["bike_teal"] = _make_color_mat(Color(0.12, 0.64, 0.62), 0.26, 0.68)
@@ -452,6 +452,28 @@ static func _add_sloped_canopy(parent: Node3D, width: float, depth: float, pos: 
 			_add_box(cg, Vector3(0.09, 0.10, depth - 0.12), Vector3(rx, -0.10, 0.0), trim_mat)
 
 
+static func _add_scalloped_valance(parent: Node3D, width: float, pos: Vector3, mat: Material, scallops: int = 10) -> void:
+	var vg := Node3D.new()
+	vg.position = pos
+	parent.add_child(vg)
+	var step_w: float = width / float(scallops)
+	for i in range(scallops):
+		var sx: float = -width * 0.5 + (float(i) + 0.5) * step_w
+		var tab := _add_cyl(vg, step_w * 0.48, step_w * 0.48, 0.04, Vector3(sx, -0.10, 0.0), mat, 10, Vector3(PI * 0.5, 0.0, 0.0))
+		tab.scale = Vector3(1.0, 1.0, 0.85)
+	_add_box(vg, Vector3(width, 0.14, 0.04), Vector3(0.0, -0.02, 0.0), mat)
+
+
+static func _add_splayed_stool(parent: Node3D, pos: Vector3, mat: Material) -> void:
+	var sg := Node3D.new()
+	sg.position = pos
+	parent.add_child(sg)
+	_add_cyl(sg, 0.18, 0.19, 0.045, Vector3(0.0, 0.42, 0.0), mat, 10)
+	for lx in [-0.11, 0.11]:
+		for lz in [-0.11, 0.11]:
+			_add_cyl(sg, 0.022, 0.018, 0.44, Vector3(lx * 1.15, 0.21, lz * 1.15), mat, 6, Vector3(signf(lz) * 0.12, 0.0, -signf(lx) * 0.12))
+
+
 static func _add_gable_roof(
 	parent: Node3D,
 	width: float,
@@ -510,10 +532,18 @@ static func _add_gable_roof(
 			_add_box(parent, Vector3(0.08, 0.34, 0.68), Vector3(sgn * (g_hw + 0.03), base_y + peak_h * 0.42, 0.0), mats["wood_dark"])
 
 	_add_box(parent, Vector3(hw * 2.0 + 0.14, 0.22, 0.30), Vector3(0.0, base_y + peak_h + 0.06, 0.0), rg_mat)
-	_add_box(parent, Vector3(0.18, 0.32, 0.34), Vector3(-hw - 0.04, base_y + peak_h + 0.10, 0.0), rg_mat)
-	_add_box(parent, Vector3(0.18, 0.32, 0.34), Vector3(hw + 0.04, base_y + peak_h + 0.10, 0.0), rg_mat)
+	# Sculpted ridge finials (mahkota nok wuwungan)
+	for sgn in [-1.0, 1.0]:
+		_add_cyl(parent, 0.06, 0.15, 0.34, Vector3(sgn * (hw + 0.02), base_y + peak_h + 0.24, 0.0), rg_mat, 8)
+		_add_sphere(parent, 0.08, Vector3(sgn * (hw + 0.02), base_y + peak_h + 0.44, 0.0), rg_mat, Vector3.ONE, 8)
 	_add_box(parent, Vector3(hw * 2.0 + 0.08, 0.20, 0.09), Vector3(0.0, base_y - 0.04, hd), mats["wood_dark"])
 	_add_box(parent, Vector3(hw * 2.0 + 0.08, 0.20, 0.09), Vector3(0.0, base_y - 0.04, -hd), mats["wood_dark"])
+	# Exposed rafter tails (ujung kasau) lining both eaves
+	var r_count: int = maxi(4, int(width / 1.15))
+	for ri in range(r_count):
+		var rx: float = lerpf(-hw + 0.35, hw - 0.35, float(ri) / float(maxi(1, r_count - 1)))
+		_add_box(parent, Vector3(0.09, 0.11, 0.34), Vector3(rx, base_y - 0.06, hd - 0.14), mats["wood_trim"], Vector3(0.28, 0.0, 0.0))
+		_add_box(parent, Vector3(0.09, 0.11, 0.34), Vector3(rx, base_y - 0.06, -hd + 0.14), mats["wood_trim"], Vector3(-0.28, 0.0, 0.0))
 
 
 static func _add_hip_roof(
@@ -561,8 +591,12 @@ static func _add_hip_roof(
 
 	if ridge_len > 0.15:
 		_add_box(parent, Vector3(ridge_len + 0.18, 0.20, 0.28), Vector3(0.0, base_y + peak_h + 0.05, 0.0), rg_mat)
+		for sgn in [-1.0, 1.0]:
+			_add_cyl(parent, 0.055, 0.14, 0.28, Vector3(sgn * hr, base_y + peak_h + 0.22, 0.0), rg_mat, 8)
+			_add_sphere(parent, 0.075, Vector3(sgn * hr, base_y + peak_h + 0.38, 0.0), rg_mat, Vector3.ONE, 8)
 	else:
 		_add_cyl(parent, 0.06, 0.26, 0.42, Vector3(0.0, base_y + peak_h + 0.18, 0.0), rg_mat, 8)
+		_add_sphere(parent, 0.09, Vector3(0.0, base_y + peak_h + 0.42, 0.0), rg_mat, Vector3.ONE, 8)
 	_add_hip_rib(parent, fl, rl, rg_mat)
 	_add_hip_rib(parent, fr, rr, rg_mat)
 	_add_hip_rib(parent, bl, rl, rg_mat)
@@ -572,6 +606,47 @@ static func _add_hip_roof(
 	_add_box(parent, Vector3(width + 0.08, 0.18, 0.09), Vector3(0.0, base_y - 0.03, -hd), mats["wood_dark"])
 	_add_box(parent, Vector3(0.09, 0.18, depth + 0.08), Vector3(-hw, base_y - 0.03, 0.0), mats["wood_dark"])
 	_add_box(parent, Vector3(0.09, 0.18, depth + 0.08), Vector3(hw, base_y - 0.03, 0.0), mats["wood_dark"])
+	# Exposed rafter tails (ujung kasau) around all 4 eaves
+	var rx_n: int = maxi(4, int(width / 1.25))
+	for ri in range(rx_n):
+		var rx: float = lerpf(-hw + 0.45, hw - 0.45, float(ri) / float(maxi(1, rx_n - 1)))
+		_add_box(parent, Vector3(0.08, 0.10, 0.30), Vector3(rx, base_y - 0.06, hd - 0.13), mats["wood_trim"], Vector3(0.24, 0.0, 0.0))
+		_add_box(parent, Vector3(0.08, 0.10, 0.30), Vector3(rx, base_y - 0.06, -hd + 0.13), mats["wood_trim"], Vector3(-0.24, 0.0, 0.0))
+	var rz_n: int = maxi(3, int(depth / 1.35))
+	for ri in range(rz_n):
+		var rz: float = lerpf(-hd + 0.45, hd - 0.45, float(ri) / float(maxi(1, rz_n - 1)))
+		_add_box(parent, Vector3(0.30, 0.10, 0.08), Vector3(-hw + 0.13, base_y - 0.06, rz), mats["wood_trim"], Vector3(0.0, 0.0, -0.24))
+		_add_box(parent, Vector3(0.30, 0.10, 0.08), Vector3(hw - 0.13, base_y - 0.06, rz), mats["wood_trim"], Vector3(0.0, 0.0, 0.24))
+
+
+static func _add_lathe_mesh(parent: Node3D, profile: Array[Vector2], pos: Vector3, mat: Material, segs: int = 14) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(profile.size() - 1):
+		var r0: float = profile[i].x
+		var y0: float = profile[i].y
+		var r1: float = profile[i + 1].x
+		var y1: float = profile[i + 1].y
+		var v0: float = float(i) / float(maxi(1, profile.size() - 1))
+		var v1: float = float(i + 1) / float(maxi(1, profile.size() - 1))
+		for j in range(segs):
+			var a0: float = float(j) / float(segs) * TAU
+			var a1: float = float(j + 1) / float(segs) * TAU
+			var u0: float = float(j) / float(segs)
+			var u1: float = float(j + 1) / float(segs)
+			var p00 := Vector3(cos(a0) * r0, y0, sin(a0) * r0)
+			var p10 := Vector3(cos(a1) * r0, y0, sin(a1) * r0)
+			var p01 := Vector3(cos(a0) * r1, y1, sin(a0) * r1)
+			var p11 := Vector3(cos(a1) * r1, y1, sin(a1) * r1)
+			_tri(st, p10, p01, p00, Vector2(u1, v0), Vector2(u0, v1), Vector2(u0, v0))
+			_tri(st, p11, p01, p10, Vector2(u1, v1), Vector2(u0, v1), Vector2(u1, v0))
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	mi.position = pos
+	parent.add_child(mi)
+	return mi
 
 
 static func _add_hip_rib(parent: Node3D, a: Vector3, b: Vector3, mat: Material) -> void:
@@ -643,13 +718,17 @@ static func _add_framed_window(
 	if has_bars:
 		for bx in [-w * 0.28, 0.0, w * 0.28]:
 			_add_cyl(wg, 0.015, 0.015, h, Vector3(bx, 0.0, 0.055), iron_mat, 6)
-	# Optional open louvered wooden shutters (daun jendela)
+	# Optional open louvered wooden shutters (daun jendela krepyak + iron strap hinges!)
 	if shutter_mat != null:
 		var sw: float = w * 0.36
 		for sgn in [-1.0, 1.0]:
-			_add_box(wg, Vector3(sw, h + 0.04, 0.055), Vector3(sgn * (w * 0.5 + sw * 0.5 + 0.08), 0.0, 0.08), shutter_mat)
-			for slat in [-0.28, 0.0, 0.28]:
-				_add_box(wg, Vector3(sw - 0.06, 0.04, 0.075), Vector3(sgn * (w * 0.5 + sw * 0.5 + 0.08), slat * h, 0.085), frame_mat)
+			var sx_sh: float = sgn * (w * 0.5 + sw * 0.5 + 0.08)
+			_add_box(wg, Vector3(sw, h + 0.04, 0.055), Vector3(sx_sh, 0.0, 0.08), shutter_mat)
+			for slat_i in range(5):
+				var sy_s: float = lerpf(-0.36, 0.36, float(slat_i) / 4.0) * h
+				_add_box(wg, Vector3(sw - 0.06, 0.038, 0.075), Vector3(sx_sh, sy_s, 0.088), frame_mat, Vector3(0.28, 0.0, 0.0))
+			for hy in [-0.30 * h, 0.30 * h]:
+				_add_box(wg, Vector3(0.11, 0.042, 0.095), Vector3(sgn * (w * 0.5 + 0.07), hy, 0.082), iron_mat)
 	# Optional small rain hood / awning (topi jendela)
 	if hood_mat != null:
 		_add_box(wg, Vector3(w + 0.52, 0.08, 0.42), Vector3(0.0, h * 0.5 + 0.18, 0.18), hood_mat, Vector3(0.28, 0.0, 0.0))
@@ -658,7 +737,17 @@ static func _add_framed_window(
 static func _add_hanging_lamp(parent: Node3D, pos: Vector3, light_color: Color, range_m: float, ctx: Dictionary, with_omni: bool = true) -> void:
 	var mats: Dictionary = ctx.mats
 	_add_cyl(parent, 0.016, 0.016, 0.28, pos + Vector3(0.0, 0.22, 0.0), mats["metal_dark"], 6)
-	_add_cyl(parent, 0.09, 0.24, 0.13, pos + Vector3(0.0, 0.07, 0.0), mats["metal_dark"], 10)
+	# Flared lathe-profiled conical enamel bell shade (double-sided)
+	var shade_mat := (mats["metal_dark"] as StandardMaterial3D).duplicate() as StandardMaterial3D
+	shade_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var shade_prof: Array[Vector2] = [
+		Vector2(0.26, 0.0),
+		Vector2(0.24, 0.025),
+		Vector2(0.15, 0.085),
+		Vector2(0.08, 0.145),
+		Vector2(0.04, 0.19),
+	]
+	_add_lathe_mesh(parent, shade_prof, pos + Vector3(0.0, 0.01, 0.0), shade_mat, 12)
 	var bulb_mat := _make_window_mat(Color(1.0, 0.96, 0.84), light_color, 0.2)
 	var bulb := _add_sphere(parent, 0.085, pos + Vector3(0.0, -0.02, 0.0), bulb_mat, Vector3.ONE, 8)
 	var bulbs: Array[MeshInstance3D] = ctx.lamp_bulbs
@@ -678,13 +767,23 @@ static func _add_hanging_lamp(parent: Node3D, pos: Vector3, light_color: Color, 
 
 
 static func _add_potted_plant(parent: Node3D, pos: Vector3, mats: Dictionary, flower_mat: Material) -> void:
-	_add_cyl(parent, 0.24, 0.16, 0.34, pos + Vector3(0.0, 0.17, 0.0), mats["terracotta_pot"], 10)
-	_add_cyl(parent, 0.26, 0.24, 0.06, pos + Vector3(0.0, 0.33, 0.0), mats["terracotta_pot"], 10)
-	_add_cyl(parent, 0.21, 0.21, 0.04, pos + Vector3(0.0, 0.35, 0.0), mats["soil_tilled"], 10)
-	_add_sphere(parent, 0.22, pos + Vector3(0.0, 0.52, 0.0), mats["leaf_green"], Vector3(1.12, 0.82, 1.12), 8)
-	_add_sphere(parent, 0.14, pos + Vector3(0.11, 0.64, 0.08), mats["leaf_bright"], Vector3.ONE, 7)
-	_add_sphere(parent, 0.075, pos + Vector3(-0.08, 0.68, 0.10), flower_mat, Vector3.ONE, 6)
-	_add_sphere(parent, 0.065, pos + Vector3(0.12, 0.60, -0.09), flower_mat, Vector3.ONE, 6)
+	# Curved lathe-profiled terracotta flower pot!
+	var pot_prof: Array[Vector2] = [
+		Vector2(0.14, 0.0),
+		Vector2(0.18, 0.08),
+		Vector2(0.24, 0.22),
+		Vector2(0.25, 0.30),
+		Vector2(0.28, 0.33),
+		Vector2(0.27, 0.38),
+		Vector2(0.21, 0.38),
+	]
+	_add_lathe_mesh(parent, pot_prof, pos, mats["terracotta_pot"], 12)
+	_add_cyl(parent, 0.22, 0.22, 0.04, pos + Vector3(0.0, 0.35, 0.0), mats["soil_tilled"], 10)
+	_add_sphere(parent, 0.20, pos + Vector3(0.0, 0.52, 0.0), mats["leaf_green"], Vector3(1.12, 0.80, 1.12), 10)
+	_add_sphere(parent, 0.14, pos + Vector3(0.12, 0.62, 0.08), mats["leaf_bright"], Vector3.ONE, 8)
+	_add_sphere(parent, 0.12, pos + Vector3(-0.11, 0.58, -0.06), mats["leaf_green"], Vector3.ONE, 8)
+	for foff in [Vector3(-0.08, 0.68, 0.10), Vector3(0.12, 0.61, -0.09), Vector3(0.02, 0.72, -0.02)]:
+		_add_sphere(parent, 0.068, pos + foff, flower_mat, Vector3(1.1, 0.65, 1.1), 7)
 
 
 static func _add_bamboo_fence(parent: Node3D, x0: float, z0: float, x1: float, z1: float, base_y: float, mats: Dictionary, post_step: float = 1.6) -> void:
@@ -824,6 +923,30 @@ static func _build_rumah_keluarga(parent: Node3D, x: float, z: float, y: float, 
 	_add_potted_plant(g, Vector3(1.55, 0.10, 4.95), mats, mats["flower_yellow"])
 	_add_potted_plant(g, Vector3(-1.55, 0.10, 4.95), mats, mats["flower_pink"])
 
+	# Porch gutter pipe (talang air pipa) + vertical downspout on corner
+	_add_cyl(g, 0.055, 0.055, 8.65, Vector3(0.0, 2.86, 4.78), mats["metal_dark"], 8, Vector3(0.0, 0.0, PI * 0.5))
+	_add_cyl(g, 0.045, 0.045, 2.85, Vector3(3.96, 1.48, 2.18), mats["metal_dark"], 8)
+
+	# 2 cozy rattan/wood porch chairs + small round tea table with teapot & cup!
+	var ptable := Node3D.new()
+	ptable.position = Vector3(2.35, 0.57, 3.12)
+	g.add_child(ptable)
+	_add_cyl(ptable, 0.34, 0.34, 0.05, Vector3(0.0, 0.54, 0.0), mats["wood_dark"], 12)
+	_add_cyl(ptable, 0.05, 0.08, 0.54, Vector3(0.0, 0.27, 0.0), mats["wood_trim"], 8)
+	_add_cyl(ptable, 0.22, 0.24, 0.04, Vector3(0.0, 0.02, 0.0), mats["wood_dark"], 10)
+	_add_sphere(ptable, 0.09, Vector3(-0.08, 0.63, 0.0), mats["terracotta_pot"], Vector3(1.1, 0.9, 1.1), 8)
+	_add_cyl(ptable, 0.04, 0.035, 0.07, Vector3(0.11, 0.60, 0.06), mats["white_paint"], 8)
+	for sgn in [-1.0, 1.0]:
+		var ch := Node3D.new()
+		ch.position = Vector3(sgn * 0.72, 0.0, 0.05)
+		ch.rotation.y = -sgn * 1.25
+		ptable.add_child(ch)
+		_add_box(ch, Vector3(0.46, 0.06, 0.44), Vector3(0.0, 0.38, 0.0), mats["woven_bamboo"])
+		_add_box(ch, Vector3(0.46, 0.44, 0.06), Vector3(0.0, 0.62, -0.20), mats["woven_bamboo"], Vector3(-0.14, 0.0, 0.0))
+		for lx in [-0.18, 0.18]:
+			for lz in [-0.16, 0.16]:
+				_add_cyl(ch, 0.025, 0.022, 0.38, Vector3(lx, 0.19, lz), mats["wood_dark"], 6)
+
 	# Clothesline (jemuran baju warna-warni) beside west wall
 	var jl := Node3D.new()
 	jl.position = Vector3(-5.6, 0.0, 0.4)
@@ -927,12 +1050,25 @@ static func _build_kebun_dan_sumur(parent: Node3D, x: float, z: float, y: float,
 
 	_add_gable_roof(w, 2.35, 1.95, 0.88, 2.55, 0.35, mats, null)
 
-	_add_cyl(w, 0.045, 0.045, 2.02, Vector3(0.0, 2.18, 0.0), mats["wood_dark"], 8, Vector3(0.0, 0.0, PI * 0.5))
-	_add_cyl(w, 0.15, 0.15, 0.08, Vector3(0.0, 2.18, 0.0), mats["metal_dark"], 12, Vector3(0.0, 0.0, PI * 0.5))
-	_add_cyl(w, 0.016, 0.016, 0.78, Vector3(0.0, 1.72, 0.0), mats["rope"], 6)
+	# Rotary wooden windlass crank (kerek kayu putar) + coiled rope spool!
+	_add_cyl(w, 0.045, 0.045, 2.26, Vector3(0.08, 2.18, 0.0), mats["wood_dark"], 8, Vector3(0.0, 0.0, PI * 0.5))
+	_add_cyl(w, 0.13, 0.13, 0.62, Vector3(0.0, 2.18, 0.0), mats["rope"], 12, Vector3(0.0, 0.0, PI * 0.5))
+	for sx_f in [-0.33, 0.33]:
+		_add_cyl(w, 0.18, 0.18, 0.05, Vector3(sx_f, 2.18, 0.0), mats["wood_dark"], 12, Vector3(0.0, 0.0, PI * 0.5))
+	# Crank arm & wooden grip handle on right side
+	_add_box(w, Vector3(0.05, 0.36, 0.06), Vector3(1.20, 2.34, 0.0), mats["metal_dark"])
+	_add_cyl(w, 0.032, 0.032, 0.24, Vector3(1.32, 2.50, 0.0), mats["wood_trim"], 8, Vector3(0.0, 0.0, PI * 0.5))
+	# Rope hanging down to bucket + iron-hooped bucket with arched handle!
+	_add_cyl(w, 0.016, 0.016, 0.62, Vector3(0.0, 1.84, 0.0), mats["rope"], 6)
 	_add_cyl(w, 0.21, 0.16, 0.34, Vector3(0.0, 1.24, 0.0), mats["wood_plank"], 10)
 	_add_cyl(w, 0.20, 0.20, 0.032, Vector3(0.0, 1.36, 0.0), mats["metal_dark"], 10)
 	_add_cyl(w, 0.18, 0.18, 0.032, Vector3(0.0, 1.15, 0.0), mats["metal_dark"], 10)
+	var bh_tm := TorusMesh.new()
+	bh_tm.inner_radius = 0.17; bh_tm.outer_radius = 0.195; bh_tm.rings = 14; bh_tm.ring_segments = 6
+	var bh_mi := MeshInstance3D.new()
+	bh_mi.mesh = bh_tm; bh_mi.material_override = mats["metal_dark"]
+	bh_mi.position = Vector3(0.0, 1.38, 0.0); bh_mi.rotation.x = PI * 0.5; bh_mi.scale = Vector3(1.0, 1.0, 0.85)
+	w.add_child(bh_mi)
 
 	# Gerobak dorong drum air biru + spare bucket beside the well!
 	var cart := Node3D.new()
@@ -1140,6 +1276,9 @@ static func _build_sekolah(parent: Node3D, x: float, z: float, y: float, ctx: Di
 	g.add_child(main_roof)
 	_add_gable_roof(main_roof, 18.6, 6.4, 2.75, 4.10, 0.65, mats, mats["plaster_wall"])
 	_add_sloped_canopy(g, 19.2, 3.15, Vector3(0.0, 3.75, 2.95), 0.22, mats["roof_canopy"], mats["wood_dark"], 9)
+	_add_cyl(g, 0.055, 0.055, 19.25, Vector3(0.0, 3.38, 4.54), mats["metal_dark"], 8, Vector3(0.0, 0.0, PI * 0.5))
+	for dx_p in [-9.05, 9.05]:
+		_add_cyl(g, 0.045, 0.045, 3.35, Vector3(dx_p, 1.72, 1.72), mats["metal_dark"], 8)
 
 	_add_signboard(g, 4.8, 1.0, Vector3(0.0, 4.30, 4.05), mats["school_sign"], mats["white_paint"], 0.0)
 
@@ -1217,6 +1356,8 @@ static func _build_warung(parent: Node3D, x: float, z: float, y: float, ctx: Dic
 
 	_add_gable_roof(g, 6.0, 4.2, 1.65, 3.00, 0.55, mats, mats["wood_plank"], mats["roof_blue"], mats["ridge_blue"])
 	_add_sloped_canopy(g, 6.6, 1.98, Vector3(0.0, 2.75, 2.38), 0.28, mats["awning_red_white"], mats["wood_dark"], 5)
+	_add_scalloped_valance(g, 6.5, Vector3(0.0, 2.45, 3.32), mats["awning_red_white"], 11)
+	_add_splayed_stool(g, Vector3(2.2, 0.02, 2.65), mats["stool_red"])
 	for px in [-2.65, 2.65]:
 		_add_box(g, Vector3(0.13, 2.45, 0.13), Vector3(px, 1.56, 3.12), mats["wood_dark"])
 		_add_box(g, Vector3(0.24, 0.26, 0.24), Vector3(px, 0.20, 3.12), mats["stone_foundation"])
@@ -1276,8 +1417,8 @@ static func _build_rental_ps(parent: Node3D, x: float, z: float, y: float, ctx: 
 		_add_box(g, Vector3(0.88, 0.72, 0.62), Vector3(tx, 1.34, -1.45), mats["metal_dark"])
 		_add_box(g, Vector3(0.72, 0.54, 0.05), Vector3(tx, 1.36, -1.12), mats["crt_glow"])
 		_add_box(g, Vector3(0.34, 0.08, 0.24), Vector3(tx + 0.58, 1.02, -1.32), mats["shutter_metal"])
-	_add_cyl(g, 0.20, 0.22, 0.44, Vector3(-1.15, 0.58, 0.35), mats["stool_red"], 8)
-	_add_cyl(g, 0.20, 0.22, 0.44, Vector3(1.15, 0.58, 0.35), mats["stool_blue"], 8)
+	_add_splayed_stool(g, Vector3(-1.15, 0.36, 0.35), mats["stool_red"])
+	_add_splayed_stool(g, Vector3(1.15, 0.36, 0.35), mats["stool_blue"])
 
 	# Wrought-iron shutter guide rails
 	_add_box(g, Vector3(0.08, 2.42, 0.14), Vector3(-2.10, 1.56, 2.12), mats["metal_dark"])
@@ -1445,6 +1586,26 @@ static func _build_mushola(parent: Node3D, x: float, z: float, y: float, ctx: Di
 		_add_box(g, Vector3(0.32, 0.26, 0.32), Vector3(px, 0.68, 4.28), mats["mushola_trim"])
 		_add_box(g, Vector3(0.22, 2.65, 0.22), Vector3(px, 2.08, 4.28), mats["white_paint"])
 		_add_box(g, Vector3(0.30, 0.10, 0.30), Vector3(px, 3.38, 4.28), mats["concrete"])
+		# Curved veranda decorative brackets (tiang serambi lengkung)
+		for bsgn in [-1.0, 1.0]:
+			if (px < -3.0 and bsgn < 0.0) or (px > 3.0 and bsgn > 0.0):
+				continue
+			_add_box(g, Vector3(0.10, 0.42, 0.14), Vector3(px + bsgn * 0.22, 3.12, 4.28), mats["mushola_trim"], Vector3(0.0, 0.0, -bsgn * 0.72))
+
+	# Wooden shoe rack + 3 pairs of neat colorful sandals beside the steps!
+	var s_rack := Node3D.new()
+	s_rack.position = Vector3(2.25, 0.61, 3.55)
+	g.add_child(s_rack)
+	_add_box(s_rack, Vector3(1.15, 0.05, 0.34), Vector3(0.0, 0.12, 0.0), mats["wood_plank"])
+	_add_box(s_rack, Vector3(1.15, 0.05, 0.34), Vector3(0.0, 0.36, 0.0), mats["wood_plank"])
+	for rx in [-0.54, 0.54]:
+		_add_box(s_rack, Vector3(0.05, 0.44, 0.32), Vector3(rx, 0.22, 0.0), mats["wood_dark"])
+	var sandal_cols: Array = [mats["stool_blue"], mats["stool_red"], mats["hay_yellow"]]
+	for si in range(3):
+		var sx_s: float = -0.34 + float(si) * 0.34
+		var sy_s: float = 0.17 if si % 2 == 0 else 0.41
+		_add_box(s_rack, Vector3(0.09, 0.035, 0.22), Vector3(sx_s - 0.06, sy_s, 0.0), sandal_cols[si])
+		_add_box(s_rack, Vector3(0.09, 0.035, 0.22), Vector3(sx_s + 0.06, sy_s, 0.0), sandal_cols[si])
 
 	# Arched doorway
 	_add_box(g, Vector3(1.56, 2.18, 0.14), Vector3(0.0, 1.62, 2.22), mats["wood_dark"])
@@ -1459,7 +1620,7 @@ static func _build_mushola(parent: Node3D, x: float, z: float, y: float, ctx: Di
 			_add_framed_window(g, 0.96, 1.25, Vector3(sx, 1.98, wz), ry, ctx.window_mat, mats["mushola_trim"], mats["metal_dark"], false)
 			_add_cyl(g, 0.48, 0.48, 0.12, Vector3(sx, 2.60, wz), ctx.window_mat, 12, Vector3(0.0, 0.0, PI * 0.5))
 
-	# Tiered Javanese roof (atap tumpang) + glazed ceramic dome (mushola_dome PBR!)
+	# Tiered Javanese roof (atap tumpang) + smooth 12-ring lathe onion dome (kubah bawang mulus!)
 	var r_node := Node3D.new()
 	r_node.position = Vector3(0.0, 0.0, -0.7)
 	g.add_child(r_node)
@@ -1467,11 +1628,25 @@ static func _build_mushola(parent: Node3D, x: float, z: float, y: float, ctx: Di
 	_add_box(r_node, Vector3(3.4, 0.55, 3.4), Vector3(0.0, 5.15, 0.0), mats["plaster_wall"])
 	_add_box(r_node, Vector3(3.52, 0.14, 3.52), Vector3(0.0, 5.42, 0.0), mats["mushola_trim"])
 	_add_hip_roof(r_node, 4.4, 4.4, 1.15, 5.44, 0.0, mats, mats["roof_green"], mats["ridge_green"])
-	_add_cyl(r_node, 0.96, 1.06, 0.24, Vector3(0.0, 6.08, 0.0), mats["concrete"], 16)
-	_add_sphere(r_node, 1.02, Vector3(0.0, 6.50, 0.0), mats["mushola_dome"], Vector3(1.0, 1.12, 1.0), 18)
-	_add_cyl(r_node, 0.04, 0.10, 0.72, Vector3(0.0, 7.82, 0.0), mats["gold_brass"], 8)
-	_add_sphere(r_node, 0.14, Vector3(0.0, 7.66, 0.0), mats["gold_brass"], Vector3.ONE, 8)
-	_add_sphere(r_node, 0.12, Vector3(0.0, 8.18, 0.0), mats["gold_brass"], Vector3.ONE, 8)
+	_add_cyl(r_node, 0.96, 1.08, 0.24, Vector3(0.0, 6.08, 0.0), mats["concrete"], 16)
+	var dome_prof: Array[Vector2] = [
+		Vector2(0.86, 0.00),
+		Vector2(0.98, 0.18),
+		Vector2(1.08, 0.40),
+		Vector2(1.10, 0.64),
+		Vector2(1.04, 0.88),
+		Vector2(0.92, 1.10),
+		Vector2(0.76, 1.30),
+		Vector2(0.58, 1.48),
+		Vector2(0.40, 1.64),
+		Vector2(0.24, 1.78),
+		Vector2(0.11, 1.92),
+		Vector2(0.02, 2.04),
+	]
+	_add_lathe_mesh(r_node, dome_prof, Vector3(0.0, 6.18, 0.0), mats["mushola_dome"], 18)
+	_add_cyl(r_node, 0.035, 0.085, 0.72, Vector3(0.0, 8.48, 0.0), mats["gold_brass"], 8)
+	_add_sphere(r_node, 0.13, Vector3(0.0, 8.32, 0.0), mats["gold_brass"], Vector3.ONE, 8)
+	_add_sphere(r_node, 0.10, Vector3(0.0, 8.84, 0.0), mats["gold_brass"], Vector3.ONE, 8)
 
 	_add_sloped_canopy(g, 7.4, 2.75, Vector3(0.0, 3.42, 3.48), 0.22, mats["roof_green_canopy"], mats["wood_dark"], 5)
 
@@ -1718,13 +1893,23 @@ static func _build_kandang_kambing(parent: Node3D, x: float, z: float, ctx: Dict
 	# Floor bedding straw inside shed
 	_add_box(g, Vector3(2.95, 0.12, 1.85), Vector3(0.0, 0.16, 0.0), mats["hay_yellow"])
 
-	# Thatched straw gable roof (thatched_roof PBR!)
+	# Thatched straw gable roof (thatched_roof PBR!) + exposed wooden purlins/battens
 	_add_gable_roof(g, 3.45, 2.45, 0.98, 2.18, 0.42, mats, mats["wood_dark"], mats["thatched_roof"], mats["wood_dark"])
+	for py_o in [2.42, 2.86]:
+		var dz_p: float = lerpf(1.42, 0.42, (py_o - 2.18) / 0.98)
+		_add_box(g, Vector3(4.25, 0.06, 0.06), Vector3(0.0, py_o, dz_p), mats["bamboo"])
+		_add_box(g, Vector3(4.25, 0.06, 0.06), Vector3(0.0, py_o, -dz_p), mats["bamboo"])
 
-	# Wooden feed manger filled with golden hay + stacked hay bale outside
+	# Wooden feed manger filled with golden hay + twine-bound hay bale outside
 	_add_box(g, Vector3(1.65, 0.42, 0.48), Vector3(0.0, 0.34, 1.48), mats["wood_plank"])
 	_add_box(g, Vector3(1.48, 0.24, 0.38), Vector3(0.0, 0.56, 1.48), mats["hay_yellow"])
-	_add_box(g, Vector3(0.85, 0.52, 0.62), Vector3(1.22, 0.36, 1.92), mats["hay_yellow"], Vector3(0.0, 0.25, 0.0))
+	var bale := Node3D.new()
+	bale.position = Vector3(1.22, 0.36, 1.92)
+	bale.rotation.y = 0.25
+	g.add_child(bale)
+	_add_box(bale, Vector3(0.85, 0.52, 0.62), Vector3.ZERO, mats["hay_yellow"])
+	for rx_b in [-0.22, 0.22]:
+		_add_box(bale, Vector3(0.035, 0.54, 0.64), Vector3(rx_b, 0.0, 0.0), mats["rope"])
 
 	# Bamboo goat pen fence enclosing front area (x: -17.4..-13.6, z: -20.2..-17.6)
 	_add_bamboo_fence(g, x - 1.9, z + 0.9, x - 1.9, z + 3.6, y, mats, 1.2)
@@ -1791,8 +1976,9 @@ static func _build_lapak_jalan(parent: Node3D, x: float, z: float, ctx: Dictiona
 		_add_box(g, Vector3(0.10, 2.30, 0.10), Vector3(px, 1.25, -0.38), mats["wood_dark"])
 		_add_box(g, Vector3(0.10, 2.00, 0.10), Vector3(px, 1.12, 0.40), mats["wood_dark"])
 
-	# Crisp blue-white striped canopy!
+	# Crisp blue-white striped canopy + scalloped valance!
 	_add_sloped_canopy(g, 3.05, 1.85, Vector3(0.0, 2.28, 0.12), 0.26, mats["awning_blue_white"], mats["wood_dark"], 3)
+	_add_scalloped_valance(g, 3.0, Vector3(0.0, 2.02, 1.01), mats["awning_blue_white"], 7)
 
 	# Colorful produce/snack baskets on counter
 	var basket_cols: Array = [mats["chili_red"], mats["hay_yellow"], mats["sawi_green"], mats["flower_pink"]]
@@ -1801,8 +1987,8 @@ static func _build_lapak_jalan(parent: Node3D, x: float, z: float, ctx: Dictiona
 		_add_cyl(g, 0.22, 0.17, 0.18, Vector3(bx, 1.18, 0.04), mats["bamboo"], 8)
 		_add_sphere(g, 0.17, Vector3(bx, 1.27, 0.04), basket_cols[bi], Vector3(1.0, 0.55, 1.0), 7)
 
-	# Small plastic stool beside stall
-	_add_cyl(g, 0.18, 0.20, 0.42, Vector3(1.62, 0.30, 0.18), mats["stool_blue"], 8)
+	# Splayed-leg plastic stool beside stall
+	_add_splayed_stool(g, Vector3(1.62, 0.08, 0.18), mats["stool_blue"])
 	_add_hanging_lamp(g, Vector3(0.0, 1.98, 0.22), Color(1.0, 0.80, 0.44), 7.5, ctx, false)
 
 	_add_collider(ctx, x, z, 1.35, 0.70)
@@ -1872,6 +2058,10 @@ static func _build_batu_pijakan_dan_sepeda(parent: Node3D, ctx: Dictionary) -> v
 		_add_cyl(bk, 0.055, 0.055, 0.09, Vector3(0.0, 0.34, wz), mats["bike_chrome"], 8, Vector3(0.0, 0.0, PI * 0.5))
 		for sp in range(3):
 			_add_box(bk, Vector3(0.018, 0.56, 0.018), Vector3(0.0, 0.34, wz), mats["bike_chrome"], Vector3(float(sp) * PI / 3.0, 0.0, 0.0))
+		# Curved mudguard fender (spakbor) arching cleanly over the top half of each wheel
+		for fi in range(5):
+			var fa: float = lerpf(-0.95, 0.95, float(fi) / 4.0)
+			_add_box(bk, Vector3(0.085, 0.025, 0.16), Vector3(0.0, 0.34 + cos(fa) * 0.375, wz + sin(fa) * 0.375), mats["bike_teal"], Vector3(fa, 0.0, 0.0))
 
 	# Teal diamond frame tubes
 	_add_cyl(bk, 0.026, 0.026, 0.68, Vector3(0.0, 0.68, 0.04), mats["bike_teal"], 6, Vector3(PI * 0.5, 0.0, 0.0)) # top tube
@@ -1879,8 +2069,12 @@ static func _build_batu_pijakan_dan_sepeda(parent: Node3D, ctx: Dictionary) -> v
 	_add_cyl(bk, 0.026, 0.026, 0.62, Vector3(0.0, 0.56, -0.26), mats["bike_teal"], 6, Vector3(-0.20, 0.0, 0.0)) # seat tube
 	_add_cyl(bk, 0.024, 0.024, 0.52, Vector3(0.0, 0.52, -0.44), mats["bike_teal"], 6, Vector3(0.55, 0.0, 0.0)) # seat stay
 	_add_cyl(bk, 0.024, 0.024, 0.62, Vector3(0.0, 0.64, 0.46), mats["bike_teal"], 6, Vector3(-0.28, 0.0, 0.0)) # front fork
-	# Handlebars + leather saddle + rear rack + front woven basket
+	# Handlebars + dark rubber grips + vintage chrome headlamp + leather saddle + rear rack + front woven basket
 	_add_cyl(bk, 0.022, 0.022, 0.54, Vector3(0.0, 0.96, 0.36), mats["bike_chrome"], 6, Vector3(0.0, 0.0, PI * 0.5))
+	for gx in [-0.27, 0.27]:
+		_add_cyl(bk, 0.030, 0.030, 0.12, Vector3(gx, 0.96, 0.36), mats["bike_tire"], 6, Vector3(0.0, 0.0, PI * 0.5))
+	_add_cyl(bk, 0.055, 0.045, 0.10, Vector3(0.0, 0.80, 0.72), mats["bike_chrome"], 10, Vector3(PI * 0.5, 0.0, 0.0))
+	_add_sphere(bk, 0.046, Vector3(0.0, 0.80, 0.77), mats["white_paint"], Vector3(1.0, 1.0, 0.5), 8)
 	_add_box(bk, Vector3(0.20, 0.08, 0.28), Vector3(0.0, 0.88, -0.32), mats["wood_dark"])
 	_add_box(bk, Vector3(0.20, 0.04, 0.38), Vector3(0.0, 0.72, -0.58), mats["metal_dark"])
 	_add_box(bk, Vector3(0.32, 0.22, 0.26), Vector3(0.0, 0.84, 0.56), mats["woven_bamboo"])

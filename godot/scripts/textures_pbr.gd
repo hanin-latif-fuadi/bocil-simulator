@@ -230,8 +230,8 @@ static func make_foliage_mat(
 
 static func _gen_grass() -> Dictionary:
 	var s: int = TEX_SIZE
-	var nf1: PackedFloat32Array = _build_noise_field(s, 4, 3, 7, false)
-	var nf2: PackedFloat32Array = _build_noise_field(s, 14, 21, 33, false)
+	var nf1: PackedFloat32Array = _build_noise_field(s, 5, 3, 7, false)
+	var nf2: PackedFloat32Array = _build_noise_field(s, 18, 21, 33, false)
 	var lut: PackedFloat32Array = _lut
 	var col := PackedByteArray(); col.resize(s * s * 4)
 	var rgh := PackedByteArray(); rgh.resize(s * s * 4)
@@ -241,43 +241,47 @@ static func _gen_grass() -> Dictionary:
 		var ro: int = y * s
 		var ly: int = (y & NOISE_MASK) * NOISE_SIZE
 		var ly2: int = ((y >> 1) & NOISE_MASK) * NOISE_SIZE
+		var ly3: int = (((y * 2) + 11) & NOISE_MASK) * NOISE_SIZE
 		for x in range(s):
 			var i: int = ro + x
 			var o: int = i * 4
 			var macro: float = nf1[i]
 			var mid: float = nf2[i]
-			var blades: float = lut[ly + ((x * 2) & NOISE_MASK)] * 0.55 + lut[ly2 + ((x * 3) & NOISE_MASK)] * 0.45
-			var dry: float = clampf((mid - 0.62) * 3.0, 0.0, 1.0)
-			var soil: float = clampf((macro - 0.74) * 4.5, 0.0, 1.0)
+			var stipple: float = lut[ly + ((x * 2) & NOISE_MASK)] * 0.45 + lut[ly2 + ((x * 3 + 7) & NOISE_MASK)] * 0.30 + lut[ly3 + ((x * 3 + 19) & NOISE_MASK)] * 0.25
+			var dry: float = clampf((mid - 0.58) * 3.2, 0.0, 1.0)
+			var humus: float = clampf((macro - 0.70) * 4.2, 0.0, 1.0)
 
-			# Rich warm emerald-sage tropical grass (zero minty pastel cast)
-			var r: float = 0.21 + macro * 0.14 + (blades - 0.5) * 0.08
-			var g: float = 0.36 + macro * 0.18 + (mid - 0.5) * 0.09 + (blades - 0.5) * 0.10
-			var b: float = 0.09 + macro * 0.06 + (blades - 0.5) * 0.03
+			# Rinjani dense mossy olive-emerald turf (zero lime/mint flatness)
+			var r: float = 0.16 + macro * 0.13 + (mid - 0.5) * 0.08 + (stipple - 0.5) * 0.11
+			var g: float = 0.24 + macro * 0.16 + (mid - 0.5) * 0.09 + (stipple - 0.5) * 0.12
+			var b: float = 0.09 + macro * 0.05 + (stipple - 0.5) * 0.04
 			if dry > 0.0:
-				r = lerpf(r, 0.54, dry * 0.40)
-				g = lerpf(g, 0.47, dry * 0.30)
-				b = lerpf(b, 0.16, dry * 0.24)
-			if soil > 0.0:
-				r = lerpf(r, 0.38, soil * 0.50)
-				g = lerpf(g, 0.26, soil * 0.50)
-				b = lerpf(b, 0.13, soil * 0.45)
+				# Dry golden-ochre grass flecks woven through moss
+				r = lerpf(r, 0.52, dry * 0.44)
+				g = lerpf(g, 0.41, dry * 0.34)
+				b = lerpf(b, 0.17, dry * 0.26)
+			if humus > 0.0:
+				# Dark soil micro-patches
+				r = lerpf(r, 0.23, humus * 0.58)
+				g = lerpf(g, 0.16, humus * 0.58)
+				b = lerpf(b, 0.09, humus * 0.52)
 
-			hmap[i] = 0.26 + mid * 0.30 + blades * 0.44 - soil * 0.20
-			var rv: int = clampi(int((0.83 + dry * 0.09 + soil * 0.08 - blades * 0.08) * 255.0), 0, 255)
+			hmap[i] = 0.20 + mid * 0.28 + stipple * 0.52 - humus * 0.22
+			var rv: int = clampi(int((0.86 + dry * 0.08 + humus * 0.06 - stipple * 0.10) * 255.0), 0, 255)
 			col[o] = clampi(int(r * 255.0), 0, 255)
 			col[o + 1] = clampi(int(g * 255.0), 0, 255)
 			col[o + 2] = clampi(int(b * 255.0), 0, 255)
 			col[o + 3] = 255
 			rgh[o] = rv; rgh[o + 1] = rv; rgh[o + 2] = rv; rgh[o + 3] = 255
 
-	return {"albedo": _make_tex(s, s, col), "normal": _sobel_normal_tex(hmap, s, s, 2.5, true), "rough": _make_tex(s, s, rgh)}
+	return {"albedo": _make_tex(s, s, col), "normal": _sobel_normal_tex(hmap, s, s, 3.4, true), "rough": _make_tex(s, s, rgh)}
 
 
 static func _gen_dirt_road() -> Dictionary:
 	var s: int = TEX_SIZE
 	var nf1: PackedFloat32Array = _build_noise_field(s, 6, 11, 29, false)
-	var nf2: PackedFloat32Array = _build_noise_field(s, 18, 41, 13, false)
+	var nf2: PackedFloat32Array = _build_noise_field(s, 22, 41, 13, false)
+	var lut: PackedFloat32Array = _lut
 	var col := PackedByteArray(); col.resize(s * s * 4)
 	var rgh := PackedByteArray(); rgh.resize(s * s * 4)
 	var hmap := PackedFloat32Array(); hmap.resize(s * s)
@@ -285,42 +289,46 @@ static func _gen_dirt_road() -> Dictionary:
 
 	for y in range(s):
 		var v: float = float(y) * inv_s
-		var wob: float = sin(v * TAU) * 0.015
+		var wob: float = sin(v * TAU) * 0.018 + sin(v * TAU * 3.0) * 0.008
 		var ro: int = y * s
+		var ly: int = (y & NOISE_MASK) * NOISE_SIZE
 		for x in range(s):
 			var u: float = float(x) * inv_s
 			var i: int = ro + x
 			var o: int = i * 4
 			var base: float = nf1[i]
 			var grit: float = nf2[i]
-			var peb: float = clampf((grit - 0.72) * 5.2, 0.0, 1.0)
-			var dl: float = (u + wob - 0.30) / 0.085
-			var dr: float = (u + wob - 0.70) / 0.085
+			var fine_sand: float = lut[ly + ((x * 2 + 5) & NOISE_MASK)]
+			var peb: float = clampf((grit - 0.67) * 5.6, 0.0, 1.0)
+			var dl: float = (u + wob - 0.29) / 0.095
+			var dr: float = (u + wob - 0.71) / 0.095
 			var track: float = clampf(exp(-dl * dl) + exp(-dr * dr), 0.0, 1.0)
-			var edge: float = minf(minf(u, 1.0 - u) * 7.5, 1.0)
+			var edge: float = minf(minf(u, 1.0 - u) * 6.2, 1.0)
+			var moss_edge: float = clampf((1.0 - edge) * (0.45 + grit * 0.75), 0.0, 1.0)
 
-			# Warm sandy-red/ochre village soil (#d8a26d target, rich peachy-ochre!)
-			var r: float = (0.76 + base * 0.14 + (grit - 0.5) * 0.09) * lerpf(1.0, 0.88, track * 0.65)
-			var g: float = (0.55 + base * 0.12 + (grit - 0.5) * 0.07) * lerpf(1.0, 0.85, track * 0.65)
-			var b: float = (0.34 + base * 0.10 + (grit - 0.5) * 0.05) * lerpf(1.0, 0.82, track * 0.65)
-			if edge < 1.0:
-				r = lerpf(0.56, r, edge)
-				g = lerpf(0.45, g, edge)
-				b = lerpf(0.24, b, edge)
+			# Raung damp brown-ochre forest trail with compacted darker ruts & scattered gravel
+			var r: float = (0.48 + base * 0.14 + (grit - 0.5) * 0.10 + (fine_sand - 0.5) * 0.06) * lerpf(1.0, 0.76, track * 0.75)
+			var g: float = (0.35 + base * 0.11 + (grit - 0.5) * 0.08 + (fine_sand - 0.5) * 0.04) * lerpf(1.0, 0.74, track * 0.75)
+			var b: float = (0.22 + base * 0.08 + (grit - 0.5) * 0.06 + (fine_sand - 0.5) * 0.03) * lerpf(1.0, 0.72, track * 0.75)
+			if moss_edge > 0.0:
+				r = lerpf(r, 0.23, moss_edge * 0.62)
+				g = lerpf(g, 0.29, moss_edge * 0.62)
+				b = lerpf(b, 0.13, moss_edge * 0.58)
 			if peb > 0.0:
-				r = lerpf(r, 0.82, peb * 0.45)
-				g = lerpf(g, 0.72, peb * 0.45)
-				b = lerpf(b, 0.58, peb * 0.45)
+				var pv: float = 0.52 + fine_sand * 0.22
+				r = lerpf(r, pv, peb * 0.62)
+				g = lerpf(g, pv * 0.92, peb * 0.62)
+				b = lerpf(b, pv * 0.80, peb * 0.62)
 
-			hmap[i] = 0.46 + base * 0.22 + grit * 0.18 + peb * 0.38 - track * 0.18
-			var rv: int = clampi(int((0.88 - track * 0.10 - peb * 0.14) * 255.0), 0, 255)
+			hmap[i] = 0.44 + base * 0.20 + grit * 0.20 + fine_sand * 0.10 + peb * 0.46 - track * 0.22
+			var rv: int = clampi(int((0.90 - track * 0.20 - peb * 0.14) * 255.0), 0, 255)
 			col[o] = clampi(int(r * 255.0), 0, 255)
 			col[o + 1] = clampi(int(g * 255.0), 0, 255)
 			col[o + 2] = clampi(int(b * 255.0), 0, 255)
 			col[o + 3] = 255
 			rgh[o] = rv; rgh[o + 1] = rv; rgh[o + 2] = rv; rgh[o + 3] = 255
 
-	return {"albedo": _make_tex(s, s, col), "normal": _sobel_normal_tex(hmap, s, s, 2.6, true), "rough": _make_tex(s, s, rgh)}
+	return {"albedo": _make_tex(s, s, col), "normal": _sobel_normal_tex(hmap, s, s, 3.6, true), "rough": _make_tex(s, s, rgh)}
 
 
 static func _gen_tiled_roof(c_low: Color, c_high: Color, moss_col: Color, moss_amt: float, rough_base: float, normal_str: float, seed_off: int) -> Dictionary:
@@ -605,29 +613,31 @@ static func _gen_stone_foundation() -> Dictionary:
 			var i: int = ro + x
 			var o: int = i * 4
 			var gr: float = nf[i]
-			var dome: float = clampf(1.0 - r1 * 8.2, 0.0, 1.0)
-			var sh: float = 0.85 + dome * 0.22
-			var sr: float = (0.36 + bt * 0.19 + (gr - 0.5) * 0.10) * sh
-			var sg: float = (0.35 + bt * 0.16 + (gr - 0.5) * 0.09) * sh
-			var sb: float = (0.32 + bt * 0.12 + (gr - 0.5) * 0.08) * sh
-			var r: float = lerpf(0.26, sr, sm)
-			var g: float = lerpf(0.25, sg, sm)
-			var b: float = lerpf(0.22, sb, sm)
-			var moss: float = clampf((gr - 0.66) * 3.8, 0.0, 1.0) * (1.0 - sm * 0.65)
+			var dome: float = clampf(1.0 - r1 * 8.4, 0.0, 1.0)
+			var facet: float = clampf((r2 - r1) * 9.5, 0.0, 1.0)
+			var sh: float = 0.78 + dome * 0.18 + facet * 0.16
+			# Volcanic gray-brown angular rock (Raung roadside boulders)
+			var sr: float = (0.31 + bt * 0.16 + (gr - 0.5) * 0.12) * sh
+			var sg: float = (0.29 + bt * 0.14 + (gr - 0.5) * 0.11) * sh
+			var sb: float = (0.26 + bt * 0.11 + (gr - 0.5) * 0.09) * sh
+			var r: float = lerpf(0.18, sr, sm)
+			var g: float = lerpf(0.19, sg, sm)
+			var b: float = lerpf(0.16, sb, sm)
+			var moss: float = clampf((gr - 0.58) * 3.6, 0.0, 1.0) * lerpf(1.0, 0.45, sm)
 			if moss > 0.0:
-				r = lerpf(r, 0.22, moss * 0.45)
-				g = lerpf(g, 0.33, moss * 0.45)
-				b = lerpf(b, 0.17, moss * 0.38)
+				r = lerpf(r, 0.19, moss * 0.65)
+				g = lerpf(g, 0.30, moss * 0.65)
+				b = lerpf(b, 0.13, moss * 0.58)
 
-			hmap[i] = sm * (0.45 + dome * 0.42) + gr * 0.16
-			var rv: int = clampi(int(lerpf(0.94, 0.72, sm) * 255.0), 0, 255)
+			hmap[i] = sm * (0.42 + dome * 0.30 + facet * 0.24) + gr * 0.20
+			var rv: int = clampi(int(lerpf(0.95, 0.78, sm) * 255.0), 0, 255)
 			col[o] = clampi(int(r * 255.0), 0, 255)
 			col[o + 1] = clampi(int(g * 255.0), 0, 255)
 			col[o + 2] = clampi(int(b * 255.0), 0, 255)
 			col[o + 3] = 255
 			rgh[o] = rv; rgh[o + 1] = rv; rgh[o + 2] = rv; rgh[o + 3] = 255
 
-	return {"albedo": _make_tex(s, s, col), "normal": _sobel_normal_tex(hmap, s, s, 4.4, true), "rough": _make_tex(s, s, rgh)}
+	return {"albedo": _make_tex(s, s, col), "normal": _sobel_normal_tex(hmap, s, s, 5.0, true), "rough": _make_tex(s, s, rgh)}
 
 
 static func _gen_wood_plank() -> Dictionary:
@@ -724,21 +734,26 @@ static func _gen_palm_bark() -> Dictionary:
 			var n: float = nf[i]
 			var ring_y: float = fposmod(v * 14.0 + (n - 0.5) * 0.42, 1.0)
 			var ridge: float = clampf(sin(ring_y * PI), 0.0, 1.0)
-			var crack: float = sin((u * 26.0 + n * 4.5) * TAU) * 0.5 + 0.5
-			var sh: float = 0.58 + ridge * 0.44 + (crack - 0.5) * 0.16
-			var r: float = (0.40 + n * 0.12) * sh
-			var g: float = (0.33 + n * 0.10) * sh
-			var b: float = (0.25 + n * 0.08) * sh
+			var crack: float = sin((u * 28.0 + n * 4.8) * TAU) * 0.5 + 0.5
+			var moss_p: float = clampf((n - 0.56) * 3.4, 0.0, 1.0) * clampf(v * 1.4, 0.0, 1.0) * (1.0 - ridge * 0.55)
+			var sh: float = 0.50 + ridge * 0.48 + (crack - 0.5) * 0.20
+			var r: float = (0.31 + n * 0.10) * sh
+			var g: float = (0.27 + n * 0.09) * sh
+			var b: float = (0.22 + n * 0.07) * sh
+			if moss_p > 0.0:
+				r = lerpf(r, 0.17, moss_p * 0.62)
+				g = lerpf(g, 0.27, moss_p * 0.62)
+				b = lerpf(b, 0.12, moss_p * 0.55)
 
-			hmap[i] = ridge * 0.65 + crack * 0.20 + n * 0.15
-			var rv: int = clampi(int((0.88 - ridge * 0.08 + (1.0 - crack) * 0.08) * 255.0), 0, 255)
+			hmap[i] = ridge * 0.66 + crack * 0.20 + n * 0.14
+			var rv: int = clampi(int((0.90 - ridge * 0.08 + (1.0 - crack) * 0.08) * 255.0), 0, 255)
 			col[o] = clampi(int(r * 255.0), 0, 255)
 			col[o + 1] = clampi(int(g * 255.0), 0, 255)
 			col[o + 2] = clampi(int(b * 255.0), 0, 255)
 			col[o + 3] = 255
 			rgh[o] = rv; rgh[o + 1] = rv; rgh[o + 2] = rv; rgh[o + 3] = 255
 
-	return {"albedo": _make_tex(s, s, col), "normal": _sobel_normal_tex(hmap, s, s, 4.2, true), "rough": _make_tex(s, s, rgh)}
+	return {"albedo": _make_tex(s, s, col), "normal": _sobel_normal_tex(hmap, s, s, 4.6, true), "rough": _make_tex(s, s, rgh)}
 
 
 static func _gen_tree_bark() -> Dictionary:
@@ -759,27 +774,28 @@ static func _gen_tree_bark() -> Dictionary:
 			var o: int = i * 4
 			var n1: float = nf1[i]
 			var n2: float = nf2[i]
-			var furrow: float = sin((u * 12.0 + n1 * 1.45 + sin(v * TAU) * 0.25) * TAU) * 0.5 + 0.5
+			var furrow: float = sin((u * 14.0 + n1 * 1.55 + sin(v * TAU) * 0.25) * TAU) * 0.5 + 0.5
 			furrow = furrow * furrow
-			var moss: float = clampf((n1 - 0.58) * 3.2, 0.0, 1.0) * (1.0 - furrow * 0.65)
-			var sh: float = 0.48 + furrow * 0.58 + (n2 - 0.5) * 0.14
-			var r: float = (0.31 + n2 * 0.09) * sh
-			var g: float = (0.23 + n2 * 0.07) * sh
+			var moss: float = clampf((n1 - 0.50) * 3.0, 0.0, 1.0) * (1.0 - furrow * 0.62) * (0.45 + v * 0.65)
+			var sh: float = 0.42 + furrow * 0.62 + (n2 - 0.5) * 0.16
+			# Raung dark gray-brown deeply fissured tropical bark
+			var r: float = (0.24 + n2 * 0.08) * sh
+			var g: float = (0.20 + n2 * 0.07) * sh
 			var b: float = (0.16 + n2 * 0.05) * sh
 			if moss > 0.0:
-				r = lerpf(r, 0.18, moss * 0.58)
-				g = lerpf(g, 0.31, moss * 0.58)
-				b = lerpf(b, 0.13, moss * 0.48)
+				r = lerpf(r, 0.16, moss * 0.68)
+				g = lerpf(g, 0.28, moss * 0.68)
+				b = lerpf(b, 0.12, moss * 0.56)
 
-			hmap[i] = furrow * 0.72 + n2 * 0.28
-			var rv: int = clampi(int((0.92 - furrow * 0.10) * 255.0), 0, 255)
+			hmap[i] = furrow * 0.74 + n2 * 0.26
+			var rv: int = clampi(int((0.93 - furrow * 0.09) * 255.0), 0, 255)
 			col[o] = clampi(int(r * 255.0), 0, 255)
 			col[o + 1] = clampi(int(g * 255.0), 0, 255)
 			col[o + 2] = clampi(int(b * 255.0), 0, 255)
 			col[o + 3] = 255
 			rgh[o] = rv; rgh[o + 1] = rv; rgh[o + 2] = rv; rgh[o + 3] = 255
 
-	return {"albedo": _make_tex(s, s, col), "normal": _sobel_normal_tex(hmap, s, s, 4.8, true), "rough": _make_tex(s, s, rgh)}
+	return {"albedo": _make_tex(s, s, col), "normal": _sobel_normal_tex(hmap, s, s, 5.2, true), "rough": _make_tex(s, s, rgh)}
 
 
 static func _gen_concrete() -> Dictionary:
@@ -1193,47 +1209,48 @@ static func _gen_palm_frond() -> Dictionary:
 
 static func _gen_foliage_cluster() -> Dictionary:
 	var s: int = TEX_SIZE
-	var b: Dictionary = _init_card_buffers(s, 36, 74, 24)
+	var b: Dictionary = _init_card_buffers(s, 38, 62, 22)
 	var col: PackedByteArray = b["col"]
 	var hmap: PackedFloat32Array = b["hmap"]
 	var fs: float = float(s)
 
-	# Small central woody twigs
-	for k in range(5):
-		var a: float = -1.1 + float(k) * 0.55
-		var lmax: int = 86
+	# Forked dark woody twigs supporting the leaf spray
+	for k in range(6):
+		var a: float = -1.18 + float(k) * 0.47
+		var lmax: int = 92
 		for d in range(lmax):
 			var px: int = clampi(int(fs * 0.5 + sin(a) * float(d)), 0, s - 1)
-			var py: int = clampi(int(fs * 0.84 - cos(a) * float(d)), 0, s - 1)
+			var py: int = clampi(int(fs * 0.86 - cos(a) * float(d)), 0, s - 1)
 			var idx: int = py * s + px
 			var o: int = idx * 4
-			col[o] = 74; col[o + 1] = 56; col[o + 2] = 32; col[o + 3] = 255
-			hmap[idx] = 0.55
+			col[o] = 62; col[o + 1] = 48; col[o + 2] = 30; col[o + 3] = 255
+			hmap[idx] = 0.58
 
-	# Two passes: dark inner leaves for volumetric depth, sunlit bright outer leaves
+	# Two passes: deep forest emerald interior + crisp sunlit olive individual leaves with airy gaps
 	for pass_i in range(2):
-		var count: int = 26 if pass_i == 0 else 28
+		var count: int = 34 if pass_i == 0 else 42
 		for li in range(count):
-			var seed_k: int = li + pass_i * 100
-			var rad: float = (0.12 + 0.30 * sqrt(_hash(seed_k, 1, 809))) * fs
+			var seed_k: int = li + pass_i * 130
+			var rad: float = (0.10 + 0.34 * sqrt(_hash(seed_k, 1, 809))) * fs
 			var theta: float = _hash(seed_k, 2, 811) * TAU
 			var cx: float = fs * 0.5 + cos(theta) * rad
 			var cy: float = fs * 0.48 + sin(theta) * rad * 0.90
-			var rx: float = lerpf(15.0, 23.0, _hash(seed_k, 3, 821))
-			var ry: float = rx * lerpf(1.45, 1.95, _hash(seed_k, 4, 823))
-			var ang: float = theta + PI * 0.5 + (_hash(seed_k, 5, 827) - 0.5) * 1.1
-			var v_sun: float = 0.72 if pass_i == 0 else (1.02 + _hash(seed_k, 6, 829) * 0.24)
-			var cr: float = (0.14 + _hash(seed_k, 7, 839) * 0.08) * v_sun
-			var cg: float = (0.36 + _hash(seed_k, 8, 853) * 0.14) * v_sun
-			var cb: float = (0.10 + _hash(seed_k, 9, 857) * 0.05) * v_sun
-			_plot_leaf_ellipse(col, hmap, s, cx, cy, rx, ry, ang, cr, cg, cb, 0.48)
+			var rx: float = lerpf(8.5, 13.8, _hash(seed_k, 3, 821))
+			var ry: float = rx * lerpf(1.75, 2.35, _hash(seed_k, 4, 823))
+			var ang: float = theta + PI * 0.5 + (_hash(seed_k, 5, 827) - 0.5) * 1.25
+			var v_sun: float = 0.68 if pass_i == 0 else (1.00 + _hash(seed_k, 6, 829) * 0.28)
+			var warm_shift: float = _hash(seed_k, 10, 863)
+			var cr: float = lerpf(0.14, 0.26, warm_shift) * v_sun
+			var cg: float = lerpf(0.28, 0.39, warm_shift) * v_sun
+			var cb: float = lerpf(0.09, 0.13, warm_shift) * v_sun
+			_plot_leaf_ellipse(col, hmap, s, cx, cy, rx, ry, ang, cr, cg, cb, 0.62)
 
-	return {"albedo": _make_tex(s, s, col), "normal": _sobel_normal_tex(hmap, s, s, 2.4, false)}
+	return {"albedo": _make_tex(s, s, col), "normal": _sobel_normal_tex(hmap, s, s, 3.2, false)}
 
 
 static func _gen_banana_leaf() -> Dictionary:
 	var s: int = TEX_SIZE
-	var b: Dictionary = _init_card_buffers(s, 54, 108, 30)
+	var b: Dictionary = _init_card_buffers(s, 48, 76, 30)
 	var col: PackedByteArray = b["col"]
 	var hmap: PackedFloat32Array = b["hmap"]
 	var fs: float = float(s)
@@ -1269,9 +1286,10 @@ static func _gen_banana_leaf() -> Dictionary:
 			var lat_vein: float = sin((v * 58.0 - u_rel * 4.5) * TAU) * 0.5 + 0.5
 			var idx: int = ro + px
 			var o: int = idx * 4
-			var r: float = lerpf(0.20, 0.52, midrib) + (lat_vein - 0.5) * 0.04 + (1.0 - v) * 0.06
-			var g: float = lerpf(0.49, 0.72, midrib) + (lat_vein - 0.5) * 0.06 + (1.0 - v) * 0.06
-			var b_c: float = lerpf(0.14, 0.26, midrib)
+			# Mature tropical olive-green (less neon lime, harmonizes with Raung forest)
+			var r: float = lerpf(0.17, 0.41, midrib) + (lat_vein - 0.5) * 0.035 + (1.0 - v) * 0.04
+			var g: float = lerpf(0.32, 0.51, midrib) + (lat_vein - 0.5) * 0.045 + (1.0 - v) * 0.04
+			var b_c: float = lerpf(0.12, 0.21, midrib)
 			var edge_ao: float = 0.88 + (1.0 - u_rel * u_rel) * 0.14
 			col[o] = clampi(int(r * edge_ao * 255.0), 0, 255)
 			col[o + 1] = clampi(int(g * edge_ao * 255.0), 0, 255)
@@ -1328,38 +1346,143 @@ static func _gen_bamboo_leaf() -> Dictionary:
 
 static func _gen_grass_blade() -> Dictionary:
 	var s: int = TEX_SIZE
-	var b: Dictionary = _init_card_buffers(s, 42, 82, 22)
+	var b: Dictionary = _init_card_buffers(s, 48, 66, 22)
 	var col: PackedByteArray = b["col"]
 	var hmap: PackedFloat32Array = b["hmap"]
 	var fs: float = float(s)
 
-	var count: int = 34
+	var count: int = 38
 	for bi in range(count):
-		var base_x: float = lerpf(fs * 0.16, fs * 0.84, _hash(bi, 1, 941))
-		var h_px: float = lerpf(fs * 0.45, fs * 0.90, _hash(bi, 2, 947))
-		var lean: float = (_hash(bi, 3, 953) - 0.5) * 95.0
-		var w0: float = lerpf(3.2, 6.2, _hash(bi, 4, 967))
-		var tint: float = 0.80 + _hash(bi, 5, 971) * 0.34
+		var base_x: float = lerpf(fs * 0.14, fs * 0.86, _hash(bi, 1, 941))
+		var h_px: float = lerpf(fs * 0.40, fs * 0.88, _hash(bi, 2, 947))
+		var lean: float = (_hash(bi, 3, 953) - 0.5) * 92.0
+		var w0: float = lerpf(2.2, 4.2, _hash(bi, 4, 967))
+		var tint: float = 0.78 + _hash(bi, 5, 971) * 0.32
+		var is_dry: bool = _hash(bi, 6, 977) > 0.78
 		var steps: int = int(h_px)
 		for st_i in range(steps):
 			var t: float = float(st_i) / maxf(float(steps - 1), 1.0)
 			var cx: float = base_x + lean * t * t
 			var cy: float = fs - 1.0 - float(st_i)
-			var hw: float = maxf(0.6, w0 * (1.0 - t * 0.92))
+			var hw: float = maxf(0.55, w0 * (1.0 - t * 0.90))
 			var py: int = int(cy)
 			if py < 0 or py >= s:
 				continue
-			var cr: int = clampi(int(lerpf(0.11, 0.34, t) * tint * 255.0), 0, 255)
-			var cg: int = clampi(int(lerpf(0.24, 0.56, t) * tint * 255.0), 0, 255)
-			var cb: int = clampi(int(lerpf(0.06, 0.14, t) * tint * 255.0), 0, 255)
+			var cr: int
+			var cg: int
+			var cb: int
+			if is_dry:
+				cr = clampi(int(lerpf(0.24, 0.58, t) * tint * 255.0), 0, 255)
+				cg = clampi(int(lerpf(0.22, 0.46, t) * tint * 255.0), 0, 255)
+				cb = clampi(int(lerpf(0.08, 0.16, t) * tint * 255.0), 0, 255)
+			else:
+				cr = clampi(int(lerpf(0.11, 0.31, t) * tint * 255.0), 0, 255)
+				cg = clampi(int(lerpf(0.19, 0.42, t) * tint * 255.0), 0, 255)
+				cb = clampi(int(lerpf(0.06, 0.12, t) * tint * 255.0), 0, 255)
 			var ro: int = py * s
 			for px in range(maxi(0, int(cx - hw)), mini(s, int(cx + hw + 1.0))):
 				var idx: int = ro + px
 				var o: int = idx * 4
 				col[o] = cr; col[o + 1] = cg; col[o + 2] = cb; col[o + 3] = 255
-				hmap[idx] = 0.35 + t * 0.45
+				hmap[idx] = 0.35 + t * 0.48
 
-	return {"albedo": _make_tex(s, s, col), "normal": _sobel_normal_tex(hmap, s, s, 1.8, false)}
+	return {"albedo": _make_tex(s, s, col), "normal": _sobel_normal_tex(hmap, s, s, 2.2, false)}
+
+
+static func _gen_fern_frond() -> Dictionary:
+	# Raung roadside tropical pinnate fern frond (17 pairs of tapering pointed leaflets)
+	var s: int = TEX_SIZE
+	var b: Dictionary = _init_card_buffers(s, 36, 68, 22)
+	var col: PackedByteArray = b["col"]
+	var hmap: PackedFloat32Array = b["hmap"]
+	var fs: float = float(s)
+
+	# Gently curving central rachis stem (base v=1 -> apex v=0.04)
+	for py in range(10, s):
+		var t: float = float(s - py) / fs
+		var hw: float = lerpf(3.2, 0.7, t)
+		var cx: float = fs * 0.5 + sin(t * PI) * 5.0
+		for px in range(maxi(0, int(cx - hw)), mini(s, int(cx + hw + 1.0))):
+			var idx: int = py * s + px
+			var o: int = idx * 4
+			col[o] = 54; col[o + 1] = 84; col[o + 2] = 32; col[o + 3] = 255
+			hmap[idx] = 0.86
+
+	var pairs: int = 17
+	for pi in range(pairs):
+		var t: float = float(pi) / float(pairs - 1)
+		var py: float = lerpf(fs * 0.90, fs * 0.08, t)
+		var cx_stem: float = fs * 0.5 + sin(t * PI) * 5.0
+		var env: float = sin(pow(t, 0.62) * PI * 0.92 + 0.12)
+		var pinna_len: float = lerpf(22.0, 96.0, env) * (0.94 + _hash(pi, 3, 1021) * 0.12)
+		var pw: float = lerpf(4.8, 10.2, env)
+		for side in [-1.0, 1.0]:
+			var tilt: float = side * lerpf(1.22, 0.44, t) + (_hash(pi, int(side + 2.0), 1031) - 0.5) * 0.06
+			var dx: float = sin(tilt) * pinna_len * 0.48
+			var dy: float = -cos(tilt) * pinna_len * 0.48
+			var tint: float = 0.82 + t * 0.28 + (_hash(pi, int(side + 5.0), 1033) - 0.5) * 0.10
+			_plot_leaf_ellipse(
+				col, hmap, s,
+				cx_stem + dx, py + dy,
+				pw, pinna_len * 0.54,
+				tilt,
+				0.18 * tint, 0.37 * tint, 0.11 * tint, 0.66
+			)
+			# Subtle serrated sub-lobes along larger lower/middle pinnae
+			if env > 0.55:
+				for sub in [0.35, 0.62]:
+					var sx: float = cx_stem + sin(tilt) * pinna_len * sub
+					var sy: float = py - cos(tilt) * pinna_len * sub
+					_plot_leaf_ellipse(
+						col, hmap, s,
+						sx, sy,
+						pw * 0.88, pinna_len * 0.20,
+						tilt + side * 0.28,
+						0.22 * tint, 0.42 * tint, 0.13 * tint, 0.55
+					)
+
+	return {"albedo": _make_tex(s, s, col), "normal": _sobel_normal_tex(hmap, s, s, 2.8, false)}
+
+
+static func _gen_tussock_grass() -> Dictionary:
+	# Rinjani warm golden-straw / amber-ochre dry alang-alang tussock grass clump
+	var s: int = TEX_SIZE
+	var b: Dictionary = _init_card_buffers(s, 148, 122, 62)
+	var col: PackedByteArray = b["col"]
+	var hmap: PackedFloat32Array = b["hmap"]
+	var fs: float = float(s)
+
+	var count: int = 30
+	for bi in range(count):
+		var base_x: float = lerpf(fs * 0.28, fs * 0.72, _hash(bi, 1, 1103))
+		var h_px: float = lerpf(fs * 0.52, fs * 0.94, _hash(bi, 2, 1109))
+		var fan: float = (base_x - fs * 0.5) * 2.1 + (_hash(bi, 3, 1117) - 0.5) * 68.0
+		var w0: float = lerpf(2.8, 5.2, _hash(bi, 4, 1123))
+		var tint: float = 0.84 + _hash(bi, 5, 1129) * 0.28
+		var steps: int = int(h_px)
+		for st_i in range(steps):
+			var t: float = float(st_i) / maxf(float(steps - 1), 1.0)
+			var cx: float = base_x + fan * t * t
+			var cy: float = fs - 1.0 - float(st_i) + fan * fan * t * t * t * 0.0022
+			var hw: float = maxf(0.55, w0 * (1.0 - t * 0.88))
+			var py: int = int(cy)
+			if py < 0 or py >= s:
+				continue
+			# Dark olive-brown root -> muted golden straw mid -> warm amber-ochre wispy tip
+			var r: float = lerpf(0.27, 0.79, pow(t, 0.65)) * tint
+			var g: float = lerpf(0.24, 0.64, t) * tint
+			var bl: float = lerpf(0.11, 0.30, t * t) * tint
+			var cr: int = clampi(int(r * 255.0), 0, 255)
+			var cg: int = clampi(int(g * 255.0), 0, 255)
+			var cb: int = clampi(int(bl * 255.0), 0, 255)
+			var ro: int = py * s
+			for px in range(maxi(0, int(cx - hw)), mini(s, int(cx + hw + 1.0))):
+				var idx: int = ro + px
+				var o: int = idx * 4
+				col[o] = cr; col[o + 1] = cg; col[o + 2] = cb; col[o + 3] = 255
+				hmap[idx] = 0.34 + t * 0.52
+
+	return {"albedo": _make_tex(s, s, col), "normal": _sobel_normal_tex(hmap, s, s, 2.3, false)}
 
 
 static func _gen_rice_stalk() -> Dictionary:
@@ -1591,7 +1714,8 @@ static func generate_textures() -> Dictionary:
 
 	# Alpha-scissor foliage cards
 	var foliage_names: Array[String] = [
-		"palm_frond", "foliage_cluster", "banana_leaf", "bamboo_leaf", "grass_blade", "rice_stalk"
+		"palm_frond", "foliage_cluster", "banana_leaf", "bamboo_leaf",
+		"grass_blade", "fern_frond", "tussock_grass", "rice_stalk"
 	]
 	for fn in foliage_names:
 		var fp: Dictionary
@@ -1601,9 +1725,15 @@ static func generate_textures() -> Dictionary:
 			"banana_leaf": fp = _gen_banana_leaf()
 			"bamboo_leaf": fp = _gen_bamboo_leaf()
 			"grass_blade": fp = _gen_grass_blade()
+			"fern_frond": fp = _gen_fern_frond()
+			"tussock_grass": fp = _gen_tussock_grass()
 			"rice_stalk": fp = _gen_rice_stalk()
 		out[fn] = fp["albedo"]
 		out[fn + "_normal"] = fp["normal"]
+
+	out["rock"] = out["stone_foundation"]
+	out["rock_normal"] = out["stone_foundation_normal"]
+	out["rock_rough"] = out["stone_foundation_rough"]
 
 	var signs: Dictionary = {
 		"ps_sign": _gen_sign(
@@ -1650,10 +1780,11 @@ static func generate_textures() -> Dictionary:
 ## Also stores "water_normal" (ImageTexture) and "textures" (all raw ImageTextures).
 static func build_materials() -> Dictionary:
 	var t: Dictionary = generate_textures()
+	var stone_mat: StandardMaterial3D = make_pbr_mat(t["stone_foundation"], t["stone_foundation_normal"], t["stone_foundation_rough"], Vector3(2.4, 1.5, 1.0), 0.86, 0.0, 1.45)
 	var mats: Dictionary = {
 		# Core terrain & village architecture PBRs
-		"grass": make_pbr_mat(t["grass"], t["grass_normal"], t["grass_rough"], Vector3(1.0, 1.0, 1.0), 0.92, 0.0, 1.05),
-		"dirt_road": make_pbr_mat(t["dirt_road"], t["dirt_road_normal"], t["dirt_road_rough"], Vector3(1.0, 1.0, 1.0), 0.88, 0.0, 1.15),
+		"grass": make_pbr_mat(t["grass"], t["grass_normal"], t["grass_rough"], Vector3(1.0, 1.0, 1.0), 0.92, 0.0, 1.25),
+		"dirt_road": make_pbr_mat(t["dirt_road"], t["dirt_road_normal"], t["dirt_road_rough"], Vector3(1.0, 1.0, 1.0), 0.90, 0.0, 1.35),
 		"roof_genteng": make_pbr_mat(t["roof_genteng"], t["roof_genteng_normal"], t["roof_genteng_rough"], Vector3(2.0, 2.0, 1.0), 0.68, 0.0, 1.35),
 		"roof_blue": make_pbr_mat(t["roof_blue"], t["roof_blue_normal"], t["roof_blue_rough"], Vector3(2.0, 2.0, 1.0), 0.48, 0.06, 1.30),
 		"roof_green": make_pbr_mat(t["roof_green"], t["roof_green_normal"], t["roof_green_rough"], Vector3(2.0, 2.0, 1.0), 0.50, 0.06, 1.30),
@@ -1661,11 +1792,12 @@ static func build_materials() -> Dictionary:
 		"thatched_roof": make_pbr_mat(t["thatched_roof"], t["thatched_roof_normal"], t["thatched_roof_rough"], Vector3(2.0, 1.8, 1.0), 0.92, 0.0, 1.35),
 		"plaster_wall": make_pbr_mat(t["plaster_wall"], t["plaster_wall_normal"], t["plaster_wall_rough"], Vector3(1.6, 1.0, 1.0), 0.88, 0.0, 0.80),
 		"brick_well": make_pbr_mat(t["brick_well"], t["brick_well_normal"], t["brick_well_rough"], Vector3(2.2, 1.4, 1.0), 0.88, 0.0, 1.25),
-		"stone_foundation": make_pbr_mat(t["stone_foundation"], t["stone_foundation_normal"], t["stone_foundation_rough"], Vector3(2.4, 1.5, 1.0), 0.84, 0.0, 1.35),
+		"stone_foundation": stone_mat,
+		"rock": stone_mat,
 		"wood_plank": make_pbr_mat(t["wood_plank"], t["wood_plank_normal"], t["wood_plank_rough"], Vector3(1.5, 1.5, 1.0), 0.74, 0.0, 1.0),
 		"dark_wood": make_pbr_mat(t["dark_wood"], t["dark_wood_normal"], t["dark_wood_rough"], Vector3(1.5, 1.5, 1.0), 0.56, 0.0, 1.05),
-		"palm_bark": make_pbr_mat(t["palm_bark"], t["palm_bark_normal"], t["palm_bark_rough"], Vector3(1.0, 2.8, 1.0), 0.90, 0.0, 1.30),
-		"tree_bark": make_pbr_mat(t["tree_bark"], t["tree_bark_normal"], t["tree_bark_rough"], Vector3(1.4, 2.2, 1.0), 0.92, 0.0, 1.40),
+		"palm_bark": make_pbr_mat(t["palm_bark"], t["palm_bark_normal"], t["palm_bark_rough"], Vector3(1.0, 2.8, 1.0), 0.92, 0.0, 1.40),
+		"tree_bark": make_pbr_mat(t["tree_bark"], t["tree_bark_normal"], t["tree_bark_rough"], Vector3(1.4, 2.2, 1.0), 0.94, 0.0, 1.55),
 		"concrete": make_pbr_mat(t["concrete"], t["concrete_normal"], t["concrete_rough"], Vector3(1.6, 1.6, 1.0), 0.88, 0.0, 0.95),
 		"corrugated_metal": make_pbr_mat(t["corrugated_metal"], t["corrugated_metal_normal"], t["corrugated_metal_rough"], Vector3(1.4, 1.8, 1.0), 0.44, 0.62, 1.35),
 		"mushola_dome": make_pbr_mat(t["mushola_dome"], t["mushola_dome_normal"], t["mushola_dome_rough"], Vector3(2.2, 1.6, 1.0), 0.30, 0.14, 0.95),
@@ -1676,10 +1808,12 @@ static func build_materials() -> Dictionary:
 
 		# Alpha-scissor foliage card materials
 		"palm_frond": make_foliage_mat(t["palm_frond"], t["palm_frond_normal"], null, 0.68, 0.65),
-		"foliage_cluster": make_foliage_mat(t["foliage_cluster"], t["foliage_cluster_normal"], null, 0.74, 0.70),
+		"foliage_cluster": make_foliage_mat(t["foliage_cluster"], t["foliage_cluster_normal"], null, 0.76, 0.85),
 		"banana_leaf": make_foliage_mat(t["banana_leaf"], t["banana_leaf_normal"], null, 0.58, 0.75),
 		"bamboo_leaf": make_foliage_mat(t["bamboo_leaf"], t["bamboo_leaf_normal"], null, 0.68, 0.60),
-		"grass_blade": make_foliage_mat(t["grass_blade"], t["grass_blade_normal"], null, 0.78, 0.55),
+		"grass_blade": make_foliage_mat(t["grass_blade"], t["grass_blade_normal"], null, 0.82, 0.65),
+		"fern_frond": make_foliage_mat(t["fern_frond"], t["fern_frond_normal"], null, 0.72, 0.80),
+		"tussock_grass": make_foliage_mat(t["tussock_grass"], t["tussock_grass_normal"], null, 0.84, 0.65),
 		"rice_stalk": make_foliage_mat(t["rice_stalk"], t["rice_stalk_normal"], null, 0.76, 0.60),
 
 		# Signboards

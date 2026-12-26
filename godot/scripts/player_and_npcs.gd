@@ -995,6 +995,126 @@ static func _add_cyl(parent: Node3D, r_top: float, r_bot: float, height: float, 
 	return mi
 
 
+## Smooth organic lathe mesh around +Y axis. profile: Array of Vector2(radius, y).
+## Uses CW outward winding for Godot 4 front-faces & smooth generated normals.
+static func _add_lathe(
+	parent: Node3D,
+	profile: Array[Vector2],
+	segs: int,
+	pos: Vector3,
+	mat: Material,
+	scale_v: Vector3 = Vector3.ONE,
+	rot: Vector3 = Vector3.ZERO
+) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rows: int = profile.size()
+	for r in range(rows - 1):
+		var p0: Vector2 = profile[r]
+		var p1: Vector2 = profile[r + 1]
+		var v0: float = float(r) / float(max(1, rows - 1))
+		var v1: float = float(r + 1) / float(max(1, rows - 1))
+		for s in range(segs):
+			var a0: float = float(s) / float(segs) * TAU
+			var a1: float = float(s + 1) / float(segs) * TAU
+			var u0: float = float(s) / float(segs)
+			var u1: float = float(s + 1) / float(segs)
+			var q00 := Vector3(cos(a0) * p0.x, p0.y, sin(a0) * p0.x)
+			var q10 := Vector3(cos(a1) * p0.x, p0.y, sin(a1) * p0.x)
+			var q01 := Vector3(cos(a0) * p1.x, p1.y, sin(a0) * p1.x)
+			var q11 := Vector3(cos(a1) * p1.x, p1.y, sin(a1) * p1.x)
+			if p0.x > 0.0005:
+				st.set_uv(Vector2(u0, v0)); st.add_vertex(q00)
+				st.set_uv(Vector2(u1, v1)); st.add_vertex(q11)
+				st.set_uv(Vector2(u0, v1)); st.add_vertex(q01)
+			if p1.x > 0.0005:
+				st.set_uv(Vector2(u0, v0)); st.add_vertex(q00)
+				st.set_uv(Vector2(u1, v0)); st.add_vertex(q10)
+				st.set_uv(Vector2(u1, v1)); st.add_vertex(q11)
+			elif p0.x > 0.0005:
+				st.set_uv(Vector2(u0, v0)); st.add_vertex(q00)
+				st.set_uv(Vector2(u1, v0)); st.add_vertex(q10)
+				st.set_uv(Vector2(u0, v1)); st.add_vertex(q01)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	mi.position = pos
+	mi.scale = scale_v
+	mi.rotation = rot
+	parent.add_child(mi)
+	return mi
+
+
+## Smooth tapered curved tube along polyline points & radii (CW outward winding).
+static func _add_curved_tube(
+	parent: Node3D,
+	pts: Array[Vector3],
+	radii: Array[float],
+	segs: int,
+	mat: Material,
+	cap_end: bool = true
+) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rings: Array = []
+	var up_ref := Vector3.UP
+	var n: int = pts.size()
+	for i in range(n):
+		var tangent: Vector3
+		if i == 0:
+			tangent = (pts[1] - pts[0]).normalized()
+		elif i == n - 1:
+			tangent = (pts[n - 1] - pts[n - 2]).normalized()
+		else:
+			tangent = (pts[i + 1] - pts[i - 1]).normalized()
+		if tangent.length_squared() < 0.0001:
+			tangent = Vector3.UP
+		var ref: Vector3 = Vector3.RIGHT if absf(tangent.dot(up_ref)) > 0.92 else up_ref
+		var side: Vector3 = tangent.cross(ref).normalized()
+		var binorm: Vector3 = side.cross(tangent).normalized()
+		var ring: Array[Vector3] = []
+		var r_val: float = radii[i]
+		for s in range(segs):
+			var a: float = float(s) / float(segs) * TAU
+			ring.append(pts[i] + (side * cos(a) + binorm * sin(a)) * r_val)
+		rings.append(ring)
+
+	for i in range(n - 1):
+		var r0: Array[Vector3] = rings[i]
+		var r1: Array[Vector3] = rings[i + 1]
+		var v0: float = float(i) / float(max(1, n - 1))
+		var v1: float = float(i + 1) / float(max(1, n - 1))
+		for s in range(segs):
+			var sn: int = (s + 1) % segs
+			var u0: float = float(s) / float(segs)
+			var u1: float = float(s + 1) / float(segs)
+			# CW outward winding (matching _add_lathe!)
+			st.set_uv(Vector2(u0, v0)); st.add_vertex(r0[s])
+			st.set_uv(Vector2(u1, v1)); st.add_vertex(r1[sn])
+			st.set_uv(Vector2(u0, v1)); st.add_vertex(r1[s])
+
+			st.set_uv(Vector2(u0, v0)); st.add_vertex(r0[s])
+			st.set_uv(Vector2(u1, v0)); st.add_vertex(r0[sn])
+			st.set_uv(Vector2(u1, v1)); st.add_vertex(r1[sn])
+
+	if cap_end and n >= 2:
+		var tip: Vector3 = pts[n - 1]
+		var last_r: Array[Vector3] = rings[n - 1]
+		for s in range(segs):
+			var sn: int = (s + 1) % segs
+			st.set_uv(Vector2(0.5, 1.0)); st.add_vertex(last_r[s])
+			st.set_uv(Vector2(1.0, 1.0)); st.add_vertex(last_r[sn])
+			st.set_uv(Vector2(0.5, 1.0)); st.add_vertex(tip)
+
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	parent.add_child(mi)
+	return mi
+
+
 static func _build_bocil(parent: Node3D, shadow_mat: StandardMaterial3D, mats: Dictionary) -> Dictionary:
 	var root := Node3D.new()
 	parent.add_child(root)
@@ -1019,84 +1139,115 @@ static func _build_bocil(parent: Node3D, shadow_mat: StandardMaterial3D, mats: D
 	var bag_mat: Material = mats["bag"]
 	var bag_dark_mat: Material = mats["bag_dark"]
 
-	var leg_l := Node3D.new()
-	leg_l.position = Vector3(-0.115, 0.44, 0.0)
-	body_pivot.add_child(leg_l)
-	_add_capsule(leg_l, 0.082, 0.22, Vector3(0.0, -0.07, 0.0), shorts_mat)
-	_add_capsule(leg_l, 0.056, 0.24, Vector3(0.0, -0.22, 0.0), skin_mat)
-	_add_cyl(leg_l, 0.058, 0.056, 0.08, Vector3(0.0, -0.33, 0.0), sock_mat)
-	_add_capsule(leg_l, 0.058, 0.19, Vector3(0.0, -0.39, -0.032), shoe_mat, Vector3(1.05, 0.78, 1.0), Vector3(PI * 0.5, 0.0, 0.0))
-	_add_box(leg_l, Vector3(0.115, 0.028, 0.20), Vector3(0.0, -0.43, -0.032), sole_mat)
+	# Sculpted legs with cuffed denim hems, tapered calves, ribbed socks & rounded sneakers
+	var shorts_cuff: Array[Vector2] = [Vector2(0.088, -0.14), Vector2(0.094, -0.11), Vector2(0.086, -0.02), Vector2(0.072, 0.04)]
+	var leg_profile: Array[Vector2] = [Vector2(0.046, -0.34), Vector2(0.056, -0.25), Vector2(0.064, -0.16), Vector2(0.055, -0.10)]
+	for side_i in [-1.0, 1.0]:
+		var leg := Node3D.new()
+		leg.position = Vector3(side_i * 0.115, 0.44, 0.0)
+		body_pivot.add_child(leg)
+		_add_lathe(leg, shorts_cuff, 12, Vector3.ZERO, shorts_mat)
+		_add_lathe(leg, leg_profile, 10, Vector3.ZERO, skin_mat)
+		_add_cyl(leg, 0.054, 0.050, 0.075, Vector3(0.0, -0.335, 0.0), sock_mat)
+		_add_capsule(leg, 0.056, 0.195, Vector3(0.0, -0.39, -0.032), shoe_mat, Vector3(1.06, 0.78, 1.0), Vector3(PI * 0.5, 0.0, 0.0))
+		_add_sphere(leg, 0.058, Vector3(0.0, -0.405, -0.105), sole_mat, Vector3(1.02, 0.52, 0.90))
+		_add_box(leg, Vector3(0.114, 0.026, 0.185), Vector3(0.0, -0.43, -0.028), sole_mat)
+		if side_i < 0.0:
+			leg.set_meta("slot", "leg_l")
+		else:
+			leg.set_meta("slot", "leg_r")
 
-	var leg_r := Node3D.new()
-	leg_r.position = Vector3(0.115, 0.44, 0.0)
-	body_pivot.add_child(leg_r)
-	_add_capsule(leg_r, 0.082, 0.22, Vector3(0.0, -0.07, 0.0), shorts_mat)
-	_add_capsule(leg_r, 0.056, 0.24, Vector3(0.0, -0.22, 0.0), skin_mat)
-	_add_cyl(leg_r, 0.058, 0.056, 0.08, Vector3(0.0, -0.33, 0.0), sock_mat)
-	_add_capsule(leg_r, 0.058, 0.19, Vector3(0.0, -0.39, -0.032), shoe_mat, Vector3(1.05, 0.78, 1.0), Vector3(PI * 0.5, 0.0, 0.0))
-	_add_box(leg_r, Vector3(0.115, 0.028, 0.20), Vector3(0.0, -0.43, -0.032), sole_mat)
+	var leg_l: Node3D = null
+	var leg_r: Node3D = null
+	for ch in body_pivot.get_children():
+		if ch.get_meta("slot", "") == "leg_l":
+			leg_l = ch as Node3D
+		elif ch.get_meta("slot", "") == "leg_r":
+			leg_r = ch as Node3D
 
-	_add_capsule(body_pivot, 0.16, 0.40, Vector3(0.0, 0.47, 0.0), shorts_mat, Vector3(1.0, 1.0, 0.85), Vector3(0.0, 0.0, PI * 0.5))
+	# Contoured hip shorts + naturally tapered lathe shirt torso (sloping shoulders & soft waist!)
+	_add_capsule(body_pivot, 0.165, 0.39, Vector3(0.0, 0.47, 0.0), shorts_mat, Vector3(1.0, 0.95, 0.84), Vector3(0.0, 0.0, PI * 0.5))
+	var torso_prof: Array[Vector2] = [
+		Vector2(0.02, 0.49), Vector2(0.185, 0.52), Vector2(0.175, 0.62),
+		Vector2(0.192, 0.76), Vector2(0.205, 0.86), Vector2(0.145, 0.935), Vector2(0.085, 0.96)
+	]
+	_add_lathe(body_pivot, torso_prof, 16, Vector3.ZERO, shirt_mat, Vector3(1.12, 1.0, 0.82))
+	_add_cyl(body_pivot, 0.108, 0.138, 0.055, Vector3(0.0, 0.94, 0.0), collar_mat)
+	_add_cyl(body_pivot, 0.068, 0.072, 0.09, Vector3(0.0, 0.98, 0.0), skin_mat)
+	_add_box(body_pivot, Vector3(0.075, 0.072, 0.018), Vector3(0.10, 0.77, -0.158), collar_mat)
+	_add_box(body_pivot, Vector3(0.075, 0.018, 0.022), Vector3(0.10, 0.795, -0.160), mats["gold_trim"])
 
-	_add_capsule(body_pivot, 0.185, 0.48, Vector3(0.0, 0.72, 0.0), shirt_mat, Vector3(1.16, 1.0, 0.84))
-	_add_cyl(body_pivot, 0.115, 0.145, 0.065, Vector3(0.0, 0.93, 0.0), collar_mat)
-	_add_box(body_pivot, Vector3(0.08, 0.075, 0.02), Vector3(0.10, 0.77, -0.155), collar_mat)
-	_add_box(body_pivot, Vector3(0.08, 0.018, 0.022), Vector3(0.10, 0.795, -0.158), mats["gold_trim"])
-
+	# Tapered proportional arms with flared short sleeves & rounded hands
+	var sleeve_prof: Array[Vector2] = [Vector2(0.078, -0.11), Vector2(0.074, -0.02), Vector2(0.066, 0.04), Vector2(0.01, 0.06)]
+	var arm_prof: Array[Vector2] = [Vector2(0.038, -0.29), Vector2(0.044, -0.19), Vector2(0.050, -0.08)]
 	var arm_l := Node3D.new()
-	arm_l.position = Vector3(-0.265, 0.86, 0.0)
+	arm_l.position = Vector3(-0.258, 0.865, 0.0)
 	body_pivot.add_child(arm_l)
-	_add_sphere(arm_l, 0.082, Vector3(0.0, -0.02, 0.0), shirt_mat, Vector3(0.95, 1.15, 0.95))
-	_add_capsule(arm_l, 0.048, 0.24, Vector3(0.0, -0.19, 0.0), skin_mat)
-	_add_sphere(arm_l, 0.056, Vector3(0.0, -0.32, 0.0), skin_mat)
+	_add_lathe(arm_l, sleeve_prof, 10, Vector3.ZERO, shirt_mat, Vector3.ONE, Vector3(0.0, 0.0, -0.18))
+	_add_lathe(arm_l, arm_prof, 10, Vector3.ZERO, skin_mat)
+	_add_sphere(arm_l, 0.050, Vector3(0.0, -0.315, -0.008), skin_mat, Vector3(0.95, 1.05, 0.88))
 
 	var arm_r := Node3D.new()
-	arm_r.position = Vector3(0.265, 0.86, 0.0)
+	arm_r.position = Vector3(0.258, 0.865, 0.0)
 	body_pivot.add_child(arm_r)
-	_add_sphere(arm_r, 0.082, Vector3(0.0, -0.02, 0.0), shirt_mat, Vector3(0.95, 1.15, 0.95))
-	_add_capsule(arm_r, 0.048, 0.24, Vector3(0.0, -0.19, 0.0), skin_mat)
-	_add_sphere(arm_r, 0.056, Vector3(0.0, -0.32, 0.0), skin_mat)
+	_add_lathe(arm_r, sleeve_prof, 10, Vector3.ZERO, shirt_mat, Vector3.ONE, Vector3(0.0, 0.0, 0.18))
+	_add_lathe(arm_r, arm_prof, 10, Vector3.ZERO, skin_mat)
+	_add_sphere(arm_r, 0.050, Vector3(0.0, -0.315, -0.008), skin_mat, Vector3(0.95, 1.05, 0.88))
 
-	# Explorer's Ghibli backpack (+Z — hero silhouette in third-person chase camera!)
+	# Hero Explorer Backpack (+Z — rich third-person chase silhouette!)
 	var bag := Node3D.new()
-	bag.position = Vector3(0.0, 0.75, 0.16)
+	bag.position = Vector3(0.0, 0.745, 0.158)
 	body_pivot.add_child(bag)
-	_add_capsule(bag, 0.13, 0.38, Vector3(0.0, -0.01, 0.05), bag_mat, Vector3(1.40, 1.0, 0.82))
-	_add_box(bag, Vector3(0.25, 0.15, 0.075), Vector3(0.0, -0.095, 0.14), bag_dark_mat)
-	_add_box(bag, Vector3(0.32, 0.07, 0.15), Vector3(0.0, 0.13, 0.055), bag_dark_mat)
-	# Twin leather buckle straps + sage rolled picnic/adventure mat on top
-	_add_box(bag, Vector3(0.042, 0.24, 0.03), Vector3(-0.085, 0.02, 0.145), bag_dark_mat)
-	_add_box(bag, Vector3(0.042, 0.24, 0.03), Vector3(0.085, 0.02, 0.145), bag_dark_mat)
-	_add_box(bag, Vector3(0.05, 0.03, 0.038), Vector3(-0.085, -0.02, 0.152), mats["gold_trim"])
-	_add_box(bag, Vector3(0.05, 0.03, 0.038), Vector3(0.085, -0.02, 0.152), mats["gold_trim"])
-	_add_capsule(bag, 0.058, 0.34, Vector3(0.0, 0.20, 0.06), mats["bedroll"], Vector3.ONE, Vector3(0.0, 0.0, PI * 0.5))
+	var pack_prof: Array[Vector2] = [
+		Vector2(0.02, -0.175), Vector2(0.145, -0.16), Vector2(0.155, -0.04),
+		Vector2(0.145, 0.10), Vector2(0.125, 0.16), Vector2(0.02, 0.175)
+	]
+	_add_lathe(bag, pack_prof, 14, Vector3(0.0, -0.01, 0.065), bag_mat, Vector3(1.18, 1.0, 0.76))
+	# Overhanging curved top flap + side water-bottle pouch + stitched pocket
+	_add_capsule(bag, 0.095, 0.34, Vector3(0.0, 0.125, 0.075), bag_dark_mat, Vector3(1.0, 0.65, 1.05), Vector3(0.18, 0.0, PI * 0.5))
+	_add_box(bag, Vector3(0.24, 0.145, 0.075), Vector3(0.0, -0.088, 0.145), bag_dark_mat)
+	_add_cyl(bag, 0.046, 0.044, 0.14, Vector3(-0.185, -0.06, 0.065), bag_dark_mat)
+	_add_cyl(bag, 0.036, 0.036, 0.11, Vector3(-0.185, 0.01, 0.065), mats["collar"])
+	_add_cyl(bag, 0.024, 0.026, 0.028, Vector3(-0.185, 0.072, 0.065), mats["shirt_red"])
+	# Twin leather buckle straps + brass buckles
+	_add_box(bag, Vector3(0.038, 0.25, 0.028), Vector3(-0.082, 0.015, 0.155), bag_dark_mat)
+	_add_box(bag, Vector3(0.038, 0.25, 0.028), Vector3(0.082, 0.015, 0.155), bag_dark_mat)
+	_add_box(bag, Vector3(0.048, 0.030, 0.036), Vector3(-0.082, -0.025, 0.162), mats["gold_trim"])
+	_add_box(bag, Vector3(0.048, 0.030, 0.036), Vector3(0.082, -0.025, 0.162), mats["gold_trim"])
+	# Rolled sage picnic mat on top strapped with twin leather rings!
+	_add_capsule(bag, 0.056, 0.35, Vector3(0.0, 0.205, 0.06), mats["bedroll"], Vector3.ONE, Vector3(0.0, 0.0, PI * 0.5))
+	_add_cyl(bag, 0.061, 0.061, 0.024, Vector3(-0.085, 0.205, 0.06), bag_dark_mat).rotation.z = PI * 0.5
+	_add_cyl(bag, 0.061, 0.061, 0.024, Vector3(0.085, 0.205, 0.06), bag_dark_mat).rotation.z = PI * 0.5
 	# Front shoulder straps
-	_add_box(body_pivot, Vector3(0.055, 0.35, 0.035), Vector3(-0.125, 0.75, -0.145), bag_dark_mat, Vector3(0.10, 0.0, 0.0))
-	_add_box(body_pivot, Vector3(0.055, 0.35, 0.035), Vector3(0.125, 0.75, -0.145), bag_dark_mat, Vector3(0.10, 0.0, 0.0))
+	_add_curved_tube(body_pivot, [Vector3(-0.12, 0.92, 0.08), Vector3(-0.13, 0.87, -0.10), Vector3(-0.125, 0.65, -0.145)], [0.026, 0.028, 0.024], 6, bag_dark_mat, false)
+	_add_curved_tube(body_pivot, [Vector3(0.12, 0.92, 0.08), Vector3(0.13, 0.87, -0.10), Vector3(0.125, 0.65, -0.145)], [0.026, 0.028, 0.024], 6, bag_dark_mat, false)
 
-	# Smooth chibi head (facing -Z) with sculpted nose, eyebrows & layered dark-brown hair
+	# Smooth chibi head (facing -Z) with sculpted layered curved hair locks!
 	var head := Node3D.new()
-	head.position = Vector3(0.0, 1.18, 0.0)
+	head.position = Vector3(0.0, 1.19, 0.0)
 	body_pivot.add_child(head)
-	_add_sphere(head, 0.26, Vector3.ZERO, skin_mat, Vector3(1.04, 0.98, 1.0), 20, 14)
-	_add_sphere(head, 0.055, Vector3(-0.26, -0.01, 0.01), skin_mat)
-	_add_sphere(head, 0.055, Vector3(0.26, -0.01, 0.01), skin_mat)
-	_add_sphere(head, 0.032, Vector3(0.0, -0.042, -0.258), skin_mat, Vector3(0.9, 0.75, 0.85))
-	_add_sphere(head, 0.270, Vector3(0.0, 0.058, 0.032), hair_mat, Vector3(1.06, 0.94, 1.03), 20, 14)
-	# Subtle cowlick/hair tuft visible from behind!
-	_add_sphere(head, 0.068, Vector3(0.04, 0.28, 0.08), hair_mat, Vector3(0.85, 1.25, 0.72))
-	_add_sphere(head, 0.115, Vector3(-0.12, 0.125, -0.20), hair_mat, Vector3(1.1, 0.72, 0.75))
-	_add_sphere(head, 0.120, Vector3(0.0, 0.135, -0.215), hair_mat, Vector3(1.05, 0.75, 0.72))
-	_add_sphere(head, 0.115, Vector3(0.125, 0.125, -0.195), hair_mat, Vector3(1.1, 0.72, 0.75))
-	_add_sphere(head, 0.075, Vector3(-0.215, 0.06, -0.12), hair_mat, Vector3(0.65, 1.15, 0.9))
-	_add_sphere(head, 0.075, Vector3(0.215, 0.06, -0.12), hair_mat, Vector3(0.65, 1.15, 0.9))
+	_add_sphere(head, 0.258, Vector3.ZERO, skin_mat, Vector3(1.04, 0.98, 1.0), 20, 14)
+	_add_sphere(head, 0.052, Vector3(-0.256, -0.015, 0.01), skin_mat, Vector3(0.75, 1.05, 0.88))
+	_add_sphere(head, 0.052, Vector3(0.256, -0.015, 0.01), skin_mat, Vector3(0.75, 1.05, 0.88))
+	_add_sphere(head, 0.030, Vector3(0.0, -0.042, -0.258), skin_mat, Vector3(0.9, 0.72, 0.85))
+	# Hair volume + layered sweeping locks (front poni, sides, & nape locks visible from behind!)
+	_add_sphere(head, 0.268, Vector3(0.0, 0.062, 0.032), hair_mat, Vector3(1.06, 0.93, 1.04), 20, 14)
+	_add_curved_tube(head, [Vector3(0.02, 0.26, 0.02), Vector3(0.05, 0.35, 0.07), Vector3(0.09, 0.33, 0.14)], [0.048, 0.034, 0.008], 7, hair_mat)
+	for bk in [-0.14, -0.05, 0.05, 0.14]:
+		_add_curved_tube(head, [Vector3(bk * 0.9, 0.11, 0.21), Vector3(bk * 1.05, -0.01, 0.24), Vector3(bk * 0.95, -0.13, 0.21)], [0.068, 0.060, 0.018], 7, hair_mat)
+	_add_curved_tube(head, [Vector3(-0.18, 0.16, -0.11), Vector3(-0.14, 0.10, -0.23), Vector3(-0.08, 0.04, -0.24)], [0.068, 0.058, 0.016], 7, hair_mat)
+	_add_curved_tube(head, [Vector3(0.0, 0.19, -0.15), Vector3(-0.02, 0.12, -0.25), Vector3(0.02, 0.045, -0.255)], [0.072, 0.062, 0.018], 7, hair_mat)
+	_add_curved_tube(head, [Vector3(0.18, 0.16, -0.11), Vector3(0.14, 0.10, -0.23), Vector3(0.08, 0.04, -0.24)], [0.068, 0.058, 0.016], 7, hair_mat)
+	_add_curved_tube(head, [Vector3(-0.22, 0.10, -0.06), Vector3(-0.24, -0.02, -0.10), Vector3(-0.21, -0.11, -0.08)], [0.056, 0.046, 0.014], 6, hair_mat)
+	_add_curved_tube(head, [Vector3(0.22, 0.10, -0.06), Vector3(0.24, -0.02, -0.10), Vector3(0.21, -0.11, -0.08)], [0.056, 0.046, 0.014], 6, hair_mat)
+
+	# Eyes, dual sparkles, brows, cheeks & smile
 	_add_sphere(head, 0.039, Vector3(-0.095, -0.015, -0.236), eye_mat, Vector3(0.9, 1.15, 0.6))
 	_add_sphere(head, 0.039, Vector3(0.095, -0.015, -0.236), eye_mat, Vector3(0.9, 1.15, 0.6))
 	_add_sphere(head, 0.014, Vector3(-0.082, 0.004, -0.264), sparkle_mat)
 	_add_sphere(head, 0.014, Vector3(0.108, 0.004, -0.264), sparkle_mat)
-	_add_box(head, Vector3(0.068, 0.015, 0.016), Vector3(-0.095, 0.048, -0.238), hair_mat, Vector3(0.0, 0.0, 0.10))
-	_add_box(head, Vector3(0.068, 0.015, 0.016), Vector3(0.095, 0.048, -0.238), hair_mat, Vector3(0.0, 0.0, -0.10))
+	_add_box(head, Vector3(0.068, 0.014, 0.016), Vector3(-0.095, 0.046, -0.238), hair_mat, Vector3(0.0, 0.0, 0.10))
+	_add_box(head, Vector3(0.068, 0.014, 0.016), Vector3(0.095, 0.046, -0.238), hair_mat, Vector3(0.0, 0.0, -0.10))
 	_add_sphere(head, 0.036, Vector3(-0.16, -0.068, -0.205), blush_mat, Vector3(1.1, 0.58, 0.4))
 	_add_sphere(head, 0.036, Vector3(0.16, -0.068, -0.205), blush_mat, Vector3(1.1, 0.58, 0.4))
 	_add_box(head, Vector3(0.072, 0.015, 0.015), Vector3(0.0, -0.098, -0.244), eye_mat)
@@ -1146,48 +1297,50 @@ static func _build_npc(
 	body_pivot.scale = Vector3(scale_h, scale_h, scale_h)
 
 	if is_ustadz:
-		_add_cyl(body_pivot, 0.195, 0.245, 0.50, Vector3(0.0, 0.28, 0.0), bottom_mat)
+		var sarung_prof: Array[Vector2] = [Vector2(0.02, 0.03), Vector2(0.245, 0.05), Vector2(0.228, 0.25), Vector2(0.195, 0.50)]
+		_add_lathe(body_pivot, sarung_prof, 16, Vector3.ZERO, bottom_mat, Vector3(1.06, 1.0, 0.90))
 		_add_capsule(body_pivot, 0.048, 0.16, Vector3(-0.10, 0.04, -0.02), shoe_mat, Vector3(1.05, 0.65, 1.0), Vector3(PI * 0.5, 0.0, 0.0))
 		_add_capsule(body_pivot, 0.048, 0.16, Vector3(0.10, 0.04, -0.02), shoe_mat, Vector3(1.05, 0.65, 1.0), Vector3(PI * 0.5, 0.0, 0.0))
-		_add_capsule(body_pivot, 0.195, 0.54, Vector3(0.0, 0.72, 0.0), shirt_mat, Vector3(1.12, 1.0, 0.85))
-		_add_cyl(body_pivot, 0.115, 0.135, 0.06, Vector3(0.0, 0.94, 0.0), shirt_mat)
+		var koko_prof: Array[Vector2] = [Vector2(0.02, 0.44), Vector2(0.215, 0.46), Vector2(0.195, 0.64), Vector2(0.205, 0.85), Vector2(0.138, 0.94), Vector2(0.085, 0.965)]
+		_add_lathe(body_pivot, koko_prof, 16, Vector3.ZERO, shirt_mat, Vector3(1.10, 1.0, 0.84))
+		_add_cyl(body_pivot, 0.105, 0.130, 0.058, Vector3(0.0, 0.945, 0.0), shirt_mat)
 	else:
-		_add_capsule(body_pivot, 0.058, 0.36, Vector3(-0.11, 0.22, 0.0), skin_mat)
-		_add_capsule(body_pivot, 0.058, 0.36, Vector3(0.11, 0.22, 0.0), skin_mat)
-		_add_capsule(body_pivot, 0.056, 0.18, Vector3(-0.11, 0.05, -0.03), shoe_mat, Vector3(1.05, 0.76, 1.0), Vector3(PI * 0.5, 0.0, 0.0))
-		_add_box(body_pivot, Vector3(0.11, 0.024, 0.19), Vector3(-0.11, 0.015, -0.03), sole_mat)
-		_add_capsule(body_pivot, 0.056, 0.18, Vector3(0.11, 0.05, -0.03), shoe_mat, Vector3(1.05, 0.76, 1.0), Vector3(PI * 0.5, 0.0, 0.0))
-		_add_box(body_pivot, Vector3(0.11, 0.024, 0.19), Vector3(0.11, 0.015, -0.03), sole_mat)
-		_add_capsule(body_pivot, 0.155, 0.39, Vector3(0.0, 0.46, 0.0), bottom_mat, Vector3(1.0, 1.0, 0.86), Vector3(0.0, 0.0, PI * 0.5))
-		_add_capsule(body_pivot, 0.18, 0.46, Vector3(0.0, 0.72, 0.0), shirt_mat, Vector3(1.14, 1.0, 0.84))
-		_add_cyl(body_pivot, 0.105, 0.135, 0.055, Vector3(0.0, 0.92, 0.0), mats["collar"])
+		var npc_leg_prof: Array[Vector2] = [Vector2(0.044, 0.06), Vector2(0.058, 0.20), Vector2(0.062, 0.34), Vector2(0.052, 0.40)]
+		for side_i in [-1.0, 1.0]:
+			_add_lathe(body_pivot, npc_leg_prof, 10, Vector3(side_i * 0.11, 0.0, 0.0), skin_mat)
+			_add_capsule(body_pivot, 0.055, 0.185, Vector3(side_i * 0.11, 0.048, -0.03), shoe_mat, Vector3(1.05, 0.76, 1.0), Vector3(PI * 0.5, 0.0, 0.0))
+			_add_box(body_pivot, Vector3(0.11, 0.024, 0.185), Vector3(side_i * 0.11, 0.015, -0.028), sole_mat)
+		_add_capsule(body_pivot, 0.158, 0.38, Vector3(0.0, 0.46, 0.0), bottom_mat, Vector3(1.0, 0.95, 0.85), Vector3(0.0, 0.0, PI * 0.5))
+		var torso_p: Array[Vector2] = [Vector2(0.02, 0.49), Vector2(0.180, 0.52), Vector2(0.172, 0.63), Vector2(0.195, 0.85), Vector2(0.138, 0.93), Vector2(0.085, 0.955)]
+		_add_lathe(body_pivot, torso_p, 16, Vector3.ZERO, shirt_mat, Vector3(1.10, 1.0, 0.82))
+		_add_cyl(body_pivot, 0.105, 0.135, 0.052, Vector3(0.0, 0.928, 0.0), mats["collar"])
 
 	var arm_l := Node3D.new()
-	arm_l.position = Vector3(-0.26, 0.86, 0.0)
+	arm_l.position = Vector3(-0.255, 0.86, 0.0)
 	body_pivot.add_child(arm_l)
 	if is_ustadz:
-		_add_capsule(arm_l, 0.062, 0.30, Vector3(0.0, -0.14, 0.0), shirt_mat)
+		_add_lathe(arm_l, [Vector2(0.052, -0.27), Vector2(0.064, -0.10), Vector2(0.062, 0.02), Vector2(0.01, 0.05)], 10, Vector3.ZERO, shirt_mat)
 	else:
-		_add_sphere(arm_l, 0.078, Vector3(0.0, -0.02, 0.0), shirt_mat)
-		_add_capsule(arm_l, 0.048, 0.22, Vector3(0.0, -0.18, 0.0), skin_mat)
-	_add_sphere(arm_l, 0.052, Vector3(0.0, -0.30, 0.0), skin_mat)
+		_add_sphere(arm_l, 0.075, Vector3(0.0, -0.02, 0.0), shirt_mat)
+		_add_lathe(arm_l, [Vector2(0.036, -0.28), Vector2(0.046, -0.14), Vector2(0.048, -0.05)], 10, Vector3.ZERO, skin_mat)
+	_add_sphere(arm_l, 0.050, Vector3(0.0, -0.30, 0.0), skin_mat)
 
 	var arm_r := Node3D.new()
-	arm_r.position = Vector3(0.26, 0.86, 0.0)
+	arm_r.position = Vector3(0.255, 0.86, 0.0)
 	body_pivot.add_child(arm_r)
 	if is_ustadz:
-		_add_capsule(arm_r, 0.062, 0.30, Vector3(0.0, -0.14, 0.0), shirt_mat)
+		_add_lathe(arm_r, [Vector2(0.052, -0.27), Vector2(0.064, -0.10), Vector2(0.062, 0.02), Vector2(0.01, 0.05)], 10, Vector3.ZERO, shirt_mat)
 	else:
-		_add_sphere(arm_r, 0.078, Vector3(0.0, -0.02, 0.0), shirt_mat)
-		_add_capsule(arm_r, 0.048, 0.22, Vector3(0.0, -0.18, 0.0), skin_mat)
-	_add_sphere(arm_r, 0.052, Vector3(0.0, -0.30, 0.0), skin_mat)
+		_add_sphere(arm_r, 0.075, Vector3(0.0, -0.02, 0.0), shirt_mat)
+		_add_lathe(arm_r, [Vector2(0.036, -0.28), Vector2(0.046, -0.14), Vector2(0.048, -0.05)], 10, Vector3.ZERO, skin_mat)
+	_add_sphere(arm_r, 0.050, Vector3(0.0, -0.30, 0.0), skin_mat)
 
 	var head := Node3D.new()
 	head.position = Vector3(0.0, 1.16, 0.0)
 	body_pivot.add_child(head)
 	_add_sphere(head, 0.24, Vector3.ZERO, skin_mat, Vector3(1.02, 0.98, 1.0), 18, 12)
-	_add_sphere(head, 0.048, Vector3(-0.24, -0.01, 0.01), skin_mat)
-	_add_sphere(head, 0.048, Vector3(0.24, -0.01, 0.01), skin_mat)
+	_add_sphere(head, 0.046, Vector3(-0.238, -0.01, 0.01), skin_mat, Vector3(0.75, 1.05, 0.88))
+	_add_sphere(head, 0.046, Vector3(0.238, -0.01, 0.01), skin_mat, Vector3(0.75, 1.05, 0.88))
 	_add_sphere(head, 0.028, Vector3(0.0, -0.036, -0.236), skin_mat)
 	_add_sphere(head, 0.034, Vector3(-0.088, -0.01, -0.22), eye_mat)
 	_add_sphere(head, 0.034, Vector3(0.088, -0.01, -0.22), eye_mat)
@@ -1196,16 +1349,18 @@ static func _build_npc(
 	_add_box(head, Vector3(0.068, 0.015, 0.015), Vector3(0.0, -0.088, -0.23), eye_mat)
 
 	if is_ustadz:
-		_add_cyl(head, 0.195, 0.218, 0.155, Vector3(0.0, 0.205, 0.0), mats["peci"])
-		_add_sphere(head, 0.095, Vector3(0.0, -0.145, -0.14), mats["beard"], Vector3(1.22, 0.72, 0.68))
+		_add_lathe(head, [Vector2(0.215, 0.125), Vector2(0.205, 0.24), Vector2(0.165, 0.275), Vector2(0.01, 0.285)], 14, Vector3.ZERO, mats["peci"])
+		_add_curved_tube(head, [Vector3(0.0, -0.09, -0.20), Vector3(0.0, -0.17, -0.19), Vector3(0.0, -0.22, -0.15)], [0.095, 0.072, 0.028], 8, mats["beard"])
 	elif has_cap:
 		_add_sphere(head, 0.248, Vector3(0.0, 0.058, 0.02), hair_mat, Vector3(1.04, 0.9, 1.02))
 		_add_sphere(head, 0.248, Vector3(0.0, 0.14, 0.0), mats["cap_red"], Vector3(1.02, 0.62, 1.02))
-		_add_box(head, Vector3(0.28, 0.028, 0.21), Vector3(0.0, 0.135, -0.21), mats["cap_red"])
+		_add_box(head, Vector3(0.28, 0.026, 0.20), Vector3(0.0, 0.132, -0.21), mats["cap_red"], Vector3(0.12, 0.0, 0.0))
 	else:
 		_add_sphere(head, 0.252, Vector3(0.0, 0.058, 0.02), hair_mat, Vector3(1.05, 0.92, 1.02))
-		_add_sphere(head, 0.11, Vector3(-0.10, 0.14, -0.18), hair_mat, Vector3(1.05, 0.72, 0.72))
-		_add_sphere(head, 0.11, Vector3(0.10, 0.14, -0.18), hair_mat, Vector3(1.05, 0.72, 0.72))
+		for bk in [-0.12, 0.0, 0.12]:
+			_add_curved_tube(head, [Vector3(bk, 0.18, -0.11), Vector3(bk * 0.9, 0.12, -0.22), Vector3(bk * 0.7, 0.06, -0.23)], [0.062, 0.050, 0.015], 6, hair_mat)
+		for bk2 in [-0.11, 0.0, 0.11]:
+			_add_curved_tube(head, [Vector3(bk2, 0.10, 0.20), Vector3(bk2, -0.02, 0.22), Vector3(bk2, -0.11, 0.19)], [0.062, 0.050, 0.014], 6, hair_mat)
 
 	return {
 		"node": root,
@@ -1235,24 +1390,39 @@ static func _build_sleeping_cat(parent: Node3D, shadow_mat: StandardMaterial3D, 
 
 	var body := Node3D.new()
 	root.add_child(body)
-	_add_capsule(body, 0.165, 0.50, Vector3(0.0, 0.145, 0.0), tabby_mat, Vector3(1.0, 1.0, 0.95), Vector3(0.0, 0.15, PI * 0.5))
-	_add_sphere(body, 0.068, Vector3(0.24, 0.068, 0.18), cream_mat, Vector3(1.1, 0.72, 1.0))
-	_add_sphere(body, 0.062, Vector3(0.12, 0.065, 0.21), cream_mat, Vector3(1.1, 0.72, 1.0))
-	_add_sphere(body, 0.152, Vector3(0.24, 0.165, 0.09), tabby_mat, Vector3(1.05, 0.92, 0.98))
-	_add_sphere(body, 0.068, Vector3(0.32, 0.115, 0.155), cream_mat, Vector3(1.1, 0.68, 0.85))
+	# Smooth curved sleeping tabby spine curling naturally
+	_add_curved_tube(
+		body,
+		[Vector3(-0.24, 0.13, -0.04), Vector3(-0.08, 0.17, -0.09), Vector3(0.11, 0.16, -0.02), Vector3(0.24, 0.145, 0.08)],
+		[0.145, 0.168, 0.158, 0.118],
+		12,
+		tabby_mat
+	)
+	_add_sphere(body, 0.066, Vector3(0.24, 0.066, 0.19), cream_mat, Vector3(1.15, 0.68, 0.96))
+	_add_sphere(body, 0.060, Vector3(0.12, 0.062, 0.21), cream_mat, Vector3(1.15, 0.68, 0.96))
+	_add_sphere(body, 0.148, Vector3(0.24, 0.165, 0.09), tabby_mat, Vector3(1.06, 0.90, 0.98))
+	_add_sphere(body, 0.065, Vector3(0.32, 0.115, 0.155), cream_mat, Vector3(1.1, 0.68, 0.85))
 	_add_sphere(body, 0.022, Vector3(0.375, 0.128, 0.155), pink_mat)
-	_add_cyl(body, 0.006, 0.048, 0.095, Vector3(0.22, 0.295, 0.005), tabby_mat)
-	_add_cyl(body, 0.006, 0.048, 0.095, Vector3(0.22, 0.295, 0.185), tabby_mat)
-	_add_cyl(body, 0.004, 0.028, 0.060, Vector3(0.24, 0.29, 0.01), pink_mat)
-	_add_cyl(body, 0.004, 0.028, 0.060, Vector3(0.24, 0.29, 0.18), pink_mat)
+	# Sculpted sharp pointed ears with pink inner cups
+	_add_lathe(body, [Vector2(0.048, 0.0), Vector2(0.032, 0.055), Vector2(0.004, 0.105)], 8, Vector3(0.22, 0.24, 0.005), tabby_mat, Vector3(1.0, 1.0, 0.82), Vector3(-0.18, 0.0, 0.12))
+	_add_lathe(body, [Vector2(0.048, 0.0), Vector2(0.032, 0.055), Vector2(0.004, 0.105)], 8, Vector3(0.22, 0.24, 0.185), tabby_mat, Vector3(1.0, 1.0, 0.82), Vector3(0.18, 0.0, 0.12))
+	_add_lathe(body, [Vector2(0.028, 0.0), Vector2(0.016, 0.04), Vector2(0.003, 0.072)], 6, Vector3(0.238, 0.25, 0.012), pink_mat, Vector3.ONE, Vector3(-0.18, 0.0, 0.12))
+	_add_lathe(body, [Vector2(0.028, 0.0), Vector2(0.016, 0.04), Vector2(0.003, 0.072)], 6, Vector3(0.238, 0.25, 0.178), pink_mat, Vector3.ONE, Vector3(0.18, 0.0, 0.12))
 	_add_box(body, Vector3(0.016, 0.012, 0.052), Vector3(0.365, 0.182, 0.055), dark_mat)
 	_add_box(body, Vector3(0.016, 0.012, 0.052), Vector3(0.365, 0.182, 0.145), dark_mat)
 
+	# Smooth tapered curling tail wrapping neatly beside paws
 	var tail := Node3D.new()
-	tail.position = Vector3(-0.24, 0.075, -0.04)
+	tail.position = Vector3(-0.23, 0.08, -0.02)
 	root.add_child(tail)
-	_add_capsule(tail, 0.042, 0.30, Vector3(-0.08, 0.0, 0.12), tabby_mat, Vector3.ONE, Vector3(PI * 0.5, 0.6, 0.0))
-	_add_sphere(tail, 0.044, Vector3(-0.18, 0.0, 0.22), cream_mat)
+	_add_curved_tube(
+		tail,
+		[Vector3(0.0, 0.02, 0.0), Vector3(-0.11, 0.0, 0.09), Vector3(-0.14, 0.0, 0.22), Vector3(-0.04, 0.0, 0.27)],
+		[0.045, 0.040, 0.033, 0.020],
+		8,
+		tabby_mat
+	)
+	_add_sphere(tail, 0.024, Vector3(-0.04, 0.0, 0.27), cream_mat)
 
 	return {"root": root, "body": body, "tail": tail}
 
@@ -1271,38 +1441,63 @@ static func _build_chicken(
 	root.position = Vector3(home.x, TerrainData.get_walk_height(home.x, home.y), home.y)
 	parent.add_child(root)
 
-	_add_shadow_plane(root, shadow_mat, 0.54)
+	_add_shadow_plane(root, shadow_mat, 0.56)
 
 	var comb_mat: Material = mats["comb"]
 	var beak_mat: Material = mats["beak"]
 	var eye_mat: Material = mats["eye"]
 
-	_add_cyl(root, 0.014, 0.011, 0.19, Vector3(-0.055, 0.095, 0.0), beak_mat)
-	_add_cyl(root, 0.014, 0.011, 0.19, Vector3(0.055, 0.095, 0.0), beak_mat)
-	_add_sphere(root, 0.165, Vector3(0.0, 0.27, 0.02), feather_mat, Vector3(0.88, 0.85, 1.22), 16, 12)
-	_add_sphere(root, 0.075, Vector3(0.0, 0.37, 0.20), feather_mat, Vector3(0.5, 1.35, 0.9))
-	_add_sphere(root, 0.06, Vector3(-0.045, 0.35, 0.21), feather_mat, Vector3(0.45, 1.15, 0.85))
-	_add_sphere(root, 0.06, Vector3(0.045, 0.35, 0.21), feather_mat, Vector3(0.45, 1.15, 0.85))
+	# Slender legs with tiny splayed toes
+	for sx in [-0.055, 0.055]:
+		_add_cyl(root, 0.013, 0.010, 0.19, Vector3(sx, 0.095, 0.0), beak_mat)
+		_add_box(root, Vector3(0.016, 0.010, 0.075), Vector3(sx, 0.008, -0.025), beak_mat)
+		_add_box(root, Vector3(0.014, 0.010, 0.060), Vector3(sx - 0.02, 0.008, -0.018), beak_mat, Vector3(0.0, 0.45, 0.0))
+		_add_box(root, Vector3(0.014, 0.010, 0.060), Vector3(sx + 0.02, 0.008, -0.018), beak_mat, Vector3(0.0, -0.45, 0.0))
 
+	# Smooth lathe plump rounded-breast oval body (axis rotated along Z!)
+	var chicken_prof: Array[Vector2] = [
+		Vector2(0.01, -0.22), Vector2(0.11, -0.17), Vector2(0.155, -0.07),
+		Vector2(0.145, 0.05), Vector2(0.105, 0.15), Vector2(0.045, 0.21), Vector2(0.01, 0.23)
+	]
+	_add_lathe(root, chicken_prof, 14, Vector3(0.0, 0.265, 0.02), feather_mat, Vector3(0.92, 0.94, 1.0), Vector3(PI * 0.5, 0.0, 0.0))
+
+	# Layered 5-feather curved fan tail (+Z back)
+	for ft in [-2.0, -1.0, 0.0, 1.0, 2.0]:
+		var off_x: float = ft * 0.028
+		var lift: float = 0.44 - absf(ft) * 0.032
+		_add_curved_tube(
+			root,
+			[Vector3(off_x * 0.4, 0.30, 0.16), Vector3(off_x * 0.85, 0.37, 0.22), Vector3(off_x * 1.15, lift, 0.28 + (2.0 - absf(ft)) * 0.015)],
+			[0.030, 0.036, 0.008],
+			6,
+			feather_mat
+		)
+
+	# Articulated curved side wings
 	var wing_l := Node3D.new()
-	wing_l.position = Vector3(-0.13, 0.30, 0.0)
+	wing_l.position = Vector3(-0.13, 0.295, 0.0)
 	root.add_child(wing_l)
-	_add_sphere(wing_l, 0.085, Vector3(-0.025, -0.025, 0.03), feather_mat, Vector3(0.45, 0.88, 1.32))
+	_add_sphere(wing_l, 0.088, Vector3(-0.022, -0.022, 0.03), feather_mat, Vector3(0.42, 0.86, 1.35))
 
 	var wing_r := Node3D.new()
-	wing_r.position = Vector3(0.13, 0.30, 0.0)
+	wing_r.position = Vector3(0.13, 0.295, 0.0)
 	root.add_child(wing_r)
-	_add_sphere(wing_r, 0.085, Vector3(0.025, -0.025, 0.03), feather_mat, Vector3(0.45, 0.88, 1.32))
+	_add_sphere(wing_r, 0.088, Vector3(0.022, -0.022, 0.03), feather_mat, Vector3(0.42, 0.86, 1.35))
 
+	# Graceful curved neck & head pivot (-Z forward) with 3-lobe serrated comb
 	var head := Node3D.new()
-	head.position = Vector3(0.0, 0.34, -0.13)
+	head.position = Vector3(0.0, 0.32, -0.115)
 	root.add_child(head)
-	_add_sphere(head, 0.095, Vector3(0.0, 0.09, -0.02), feather_mat)
-	_add_cyl(head, 0.005, 0.032, 0.092, Vector3(0.0, 0.08, -0.13), beak_mat).rotation.x = -PI * 0.5
-	_add_sphere(head, 0.024, Vector3(0.0, 0.045, -0.09), comb_mat, Vector3(0.65, 1.15, 0.7))
-	_add_sphere(head, 0.038, Vector3(0.0, 0.18, -0.02), comb_mat, Vector3(0.48, 0.85, 1.25))
-	_add_sphere(head, 0.016, Vector3(-0.068, 0.105, -0.075), eye_mat)
-	_add_sphere(head, 0.016, Vector3(0.068, 0.105, -0.075), eye_mat)
+	_add_curved_tube(head, [Vector3(0.0, -0.03, 0.02), Vector3(0.0, 0.05, -0.025), Vector3(0.0, 0.11, -0.04)], [0.088, 0.070, 0.058], 10, feather_mat, false)
+	_add_sphere(head, 0.084, Vector3(0.0, 0.125, -0.045), feather_mat, Vector3(0.95, 0.96, 1.08))
+	_add_lathe(head, [Vector2(0.030, 0.0), Vector2(0.018, 0.048), Vector2(0.003, 0.095)], 8, Vector3(0.0, 0.115, -0.11), beak_mat, Vector3(0.85, 1.0, 1.0), Vector3(-PI * 0.48, 0.0, 0.0))
+	_add_sphere(head, 0.022, Vector3(0.0, 0.078, -0.11), comb_mat, Vector3(0.62, 1.15, 0.72))
+	# 3-lobe serrated red comb
+	_add_sphere(head, 0.026, Vector3(0.0, 0.21, -0.085), comb_mat, Vector3(0.48, 0.95, 0.85))
+	_add_sphere(head, 0.031, Vector3(0.0, 0.222, -0.045), comb_mat, Vector3(0.48, 1.08, 0.85))
+	_add_sphere(head, 0.024, Vector3(0.0, 0.205, -0.005), comb_mat, Vector3(0.48, 0.92, 0.85))
+	_add_sphere(head, 0.015, Vector3(-0.062, 0.138, -0.092), eye_mat)
+	_add_sphere(head, 0.015, Vector3(0.062, 0.138, -0.092), eye_mat)
 
 	var init_target: Vector2 = Vector2(randf_range(-30.7, -27.3), randf_range(-18.0, -16.5)) if in_pen else (home + Vector2(1.8, 0.6))
 	return {
@@ -1345,50 +1540,93 @@ static func _build_goat(
 	var eye_mat: Material = mats["eye"]
 	var nose_mat: Material = mats["cat_pink"]
 
-	var leg_coords: Array[Vector3] = [
-		Vector3(-0.14, 0.22, -0.24),
-		Vector3(0.14, 0.22, -0.24),
-		Vector3(-0.14, 0.22, 0.24),
-		Vector3(0.14, 0.22, 0.24),
+	# Slender jointed legs (upper thigh/forearm -> knee -> cannon bone -> dark cloven hoof!)
+	var leg_specs: Array[Dictionary] = [
+		{"x": -0.135, "z": -0.24, "back": false},
+		{"x": 0.135, "z": -0.24, "back": false},
+		{"x": -0.140, "z": 0.25, "back": true},
+		{"x": 0.140, "z": 0.25, "back": true},
 	]
-	for lc in leg_coords:
-		_add_capsule(root, 0.044, 0.36, lc, coat_mat)
-		_add_cyl(root, 0.044, 0.048, 0.065, Vector3(lc.x, 0.032, lc.z), hoof_mat)
+	for ls in leg_specs:
+		var lx: float = float(ls["x"])
+		var lz: float = float(ls["z"])
+		var is_bk: bool = bool(ls["back"])
+		var knee_z: float = lz + (0.045 if is_bk else -0.02)
+		_add_curved_tube(
+			root,
+			[Vector3(lx, 0.45, lz), Vector3(lx, 0.25, knee_z), Vector3(lx, 0.055, lz)],
+			[0.068 if is_bk else 0.055, 0.036, 0.029],
+			8,
+			coat_mat,
+			false
+		)
+		_add_lathe(root, [Vector2(0.038, 0.0), Vector2(0.034, 0.052), Vector2(0.028, 0.068)], 8, Vector3(lx, 0.0, lz), hoof_mat)
 
 	var body := Node3D.new()
-	body.position = Vector3(0.0, 0.48, 0.0)
+	body.position = Vector3(0.0, 0.49, 0.0)
 	root.add_child(body)
-	_add_capsule(body, 0.21, 0.78, Vector3(0.0, 0.0, 0.0), coat_mat, Vector3(0.95, 0.96, 1.0), Vector3(PI * 0.5, 0.0, 0.0))
-	_add_sphere(body, 0.215, Vector3(0.02, 0.04, 0.04), patch_mat, Vector3(0.96, 0.86, 1.15))
+	var goat_body_prof: Array[Vector2] = [
+		Vector2(0.02, -0.37), Vector2(0.175, -0.30), Vector2(0.205, -0.10),
+		Vector2(0.215, 0.10), Vector2(0.195, 0.29), Vector2(0.11, 0.37), Vector2(0.02, 0.40)
+	]
+	_add_lathe(body, goat_body_prof, 14, Vector3.ZERO, coat_mat, Vector3(0.92, 0.96, 1.0), Vector3(PI * 0.5, 0.0, 0.0))
+	_add_sphere(body, 0.205, Vector3(0.015, 0.045, 0.04), patch_mat, Vector3(0.94, 0.85, 1.15))
 
+	# Fluffy upturned curved tail (+Z back)
 	var tail := Node3D.new()
-	tail.position = Vector3(0.0, 0.14, 0.39)
+	tail.position = Vector3(0.0, 0.13, 0.36)
 	body.add_child(tail)
-	_add_capsule(tail, 0.032, 0.16, Vector3(0.0, 0.05, 0.05), patch_mat, Vector3.ONE, Vector3(-0.65, 0.0, 0.0))
+	_add_curved_tube(tail, [Vector3(0.0, 0.0, 0.0), Vector3(0.0, 0.06, 0.06), Vector3(0.0, 0.14, 0.04)], [0.042, 0.036, 0.016], 7, patch_mat)
 
+	# Articulated curved neck & tapered snout/muzzle (-Z forward)
 	var head := Node3D.new()
-	head.position = Vector3(0.0, 0.10, -0.34)
+	head.position = Vector3(0.0, 0.09, -0.31)
 	body.add_child(head)
-	_add_capsule(head, 0.105, 0.32, Vector3(0.0, 0.14, -0.06), coat_mat, Vector3.ONE, Vector3(0.45, 0.0, 0.0))
-	_add_sphere(head, 0.145, Vector3(0.0, 0.26, -0.15), coat_mat, Vector3(0.88, 0.92, 1.18))
-	_add_capsule(head, 0.075, 0.18, Vector3(0.0, 0.21, -0.26), patch_mat, Vector3(0.92, 0.82, 1.0), Vector3(PI * 0.48, 0.0, 0.0))
-	_add_sphere(head, 0.032, Vector3(0.0, 0.20, -0.34), nose_mat, Vector3(1.1, 0.72, 0.75))
-	_add_cyl(head, 0.036, 0.008, 0.11, Vector3(0.0, 0.11, -0.27), patch_mat)
-	_add_sphere(head, 0.022, Vector3(-0.095, 0.285, -0.20), eye_mat)
-	_add_sphere(head, 0.022, Vector3(0.095, 0.285, -0.20), eye_mat)
-	var hl: MeshInstance3D = _add_cyl(head, 0.008, 0.026, 0.15, Vector3(-0.055, 0.39, -0.11), horn_mat)
-	hl.rotation = Vector3(-0.55, 0.0, 0.18)
-	var hr: MeshInstance3D = _add_cyl(head, 0.008, 0.026, 0.15, Vector3(0.055, 0.39, -0.11), horn_mat)
-	hr.rotation = Vector3(-0.55, 0.0, -0.18)
+	_add_curved_tube(
+		head,
+		[Vector3(0.0, 0.0, 0.02), Vector3(0.0, 0.12, -0.04), Vector3(0.0, 0.23, -0.11)],
+		[0.125, 0.098, 0.085],
+		10,
+		coat_mat,
+		false
+	)
+	_add_sphere(head, 0.128, Vector3(0.0, 0.255, -0.14), coat_mat, Vector3(0.86, 0.92, 1.08))
+	# Smooth tapered goat snout/muzzle
+	_add_lathe(
+		head,
+		[Vector2(0.092, 0.0), Vector2(0.072, 0.09), Vector2(0.052, 0.18), Vector2(0.028, 0.22), Vector2(0.008, 0.23)],
+		10,
+		Vector3(0.0, 0.245, -0.18),
+		patch_mat,
+		Vector3(0.92, 1.0, 0.86),
+		Vector3(-PI * 0.56, 0.0, 0.0)
+	)
+	_add_sphere(head, 0.026, Vector3(0.0, 0.20, -0.385), nose_mat, Vector3(1.1, 0.72, 0.72))
+	# Chin beard tuft
+	_add_curved_tube(head, [Vector3(0.0, 0.165, -0.30), Vector3(0.0, 0.10, -0.29), Vector3(0.0, 0.055, -0.275)], [0.036, 0.026, 0.008], 6, patch_mat)
+	_add_sphere(head, 0.022, Vector3(-0.088, 0.28, -0.19), eye_mat)
+	_add_sphere(head, 0.022, Vector3(0.088, 0.28, -0.19), eye_mat)
+
+	# Swept-back curved horns
+	for sx in [-1.0, 1.0]:
+		_add_curved_tube(
+			head,
+			[Vector3(sx * 0.048, 0.34, -0.13), Vector3(sx * 0.072, 0.42, -0.08), Vector3(sx * 0.095, 0.45, 0.0)],
+			[0.026, 0.018, 0.006],
+			7,
+			horn_mat
+		)
+
+	# Drooping curved floppy ears
 	var ear_l := Node3D.new()
-	ear_l.position = Vector3(-0.11, 0.30, -0.13)
+	ear_l.position = Vector3(-0.095, 0.29, -0.125)
 	head.add_child(ear_l)
-	_add_capsule(ear_l, 0.028, 0.15, Vector3(-0.06, -0.02, 0.01), patch_mat, Vector3(1.1, 1.0, 0.5), Vector3(0.15, 0.0, 0.95))
+	_add_curved_tube(ear_l, [Vector3(0.0, 0.0, 0.0), Vector3(-0.065, -0.03, 0.02), Vector3(-0.095, -0.095, 0.04)], [0.032, 0.028, 0.012], 6, patch_mat)
 
 	var ear_r := Node3D.new()
-	ear_r.position = Vector3(0.11, 0.30, -0.13)
+	ear_r.position = Vector3(0.095, 0.29, -0.125)
 	head.add_child(ear_r)
-	_add_capsule(ear_r, 0.028, 0.15, Vector3(0.06, -0.02, 0.01), patch_mat, Vector3(1.1, 1.0, 0.5), Vector3(0.15, 0.0, -0.95))
+	_add_curved_tube(ear_r, [Vector3(0.0, 0.0, 0.0), Vector3(0.065, -0.03, 0.02), Vector3(0.095, -0.095, 0.04)], [0.032, 0.028, 0.012], 6, patch_mat)
 
 	return {
 		"node": root,
