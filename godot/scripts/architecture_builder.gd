@@ -146,51 +146,51 @@ static func _prepare_materials(mats: Dictionary) -> Dictionary:
 	out["mushola_sign"] = _get_mat(mats, "mushola_sign", Color(0.14, 0.44, 0.30), 0.48)
 	out["alas_sign"] = _get_mat(mats, "alas_sign", Color(0.36, 0.24, 0.12), 0.72)
 
-	# Keep custom-UV roof, well cylinder, dome, and bamboo untouched for clean wrapping
-	out["roof_genteng"] = base_roof
-	out["roof_blue"] = base_roof_blue
-	out["roof_green"] = base_roof_green
-	out["thatched_roof"] = base_thatched
-	out["brick_well"] = base_brick
-	out["mushola_dome"] = base_dome
-	out["bamboo"] = base_bamboo
+	# Keep custom-UV roof, well cylinder, dome, and bamboo untouched for clean wrapping — soft matte Ghibli finish!
+	out["roof_genteng"] = _tint_variant(base_roof, Color(1.02, 0.96, 0.90), 0.88, 0.0)
+	out["roof_blue"] = _tint_variant(base_roof_blue, Color(0.94, 0.96, 1.00), 0.86, 0.0)
+	out["roof_green"] = _tint_variant(base_roof_green, Color(0.94, 0.98, 0.92), 0.86, 0.0)
+	out["thatched_roof"] = _tint_variant(base_thatched, Color(1.02, 0.96, 0.86), 0.95, 0.0)
+	out["brick_well"] = _tint_variant(base_brick, Color(1.00, 0.95, 0.90), 0.90, 0.0)
+	out["mushola_dome"] = _tint_variant(base_dome, Color(0.94, 0.99, 0.94), 0.56, 0.14)
+	out["bamboo"] = _tint_variant(base_bamboo, Color(1.02, 0.98, 0.88), 0.86, 0.0)
 
-	# Triplanar PBR variants so walls, trims, pillars, decks, and -3.5m foundations never stretch!
-	out["roof_canopy"] = _triplanar_variant(base_roof, Vector3(0.45, 0.45, 0.45))
-	out["roof_blue_canopy"] = _triplanar_variant(base_roof_blue, Vector3(0.45, 0.45, 0.45))
-	out["roof_green_canopy"] = _triplanar_variant(base_roof_green, Vector3(0.45, 0.45, 0.45))
-	out["woven_bamboo"] = _triplanar_variant(base_woven_bamboo, Vector3(0.68, 0.68, 0.68))
-	out["thatched_canopy"] = _triplanar_variant(base_thatched, Vector3(0.55, 0.55, 0.55))
-	out["plaster_wall"] = _triplanar_variant(base_plaster, Vector3(0.34, 0.34, 0.34))
-	out["brick_wall"] = _triplanar_variant(base_brick, Vector3(0.42, 0.42, 0.42))
-	out["stone_foundation"] = _triplanar_variant(base_stone, Vector3(0.44, 0.44, 0.44))
-	out["step_stone"] = _tint_triplanar_variant(base_stone, Color(1.42, 1.34, 1.18), Vector3(0.85, 0.85, 0.85), 0.88)
-	out["wood_plank"] = _triplanar_variant(base_wood, Vector3(0.55, 0.55, 0.55))
-	out["wood_dark"] = _triplanar_variant(base_dark_wood, Vector3(0.65, 0.65, 0.65))
-	out["wood_trim"] = _tint_triplanar_variant(base_dark_wood, Color(1.26, 1.18, 1.08), Vector3(0.75, 0.75, 0.75))
-	out["concrete"] = _triplanar_variant(base_concrete, Vector3(0.32, 0.32, 0.32))
-	out["concrete_tile"] = _tint_triplanar_variant(base_concrete, Color(1.12, 1.09, 1.02), Vector3(0.52, 0.52, 0.52), 0.78)
-	out["white_paint"] = _tint_triplanar_variant(base_plaster, Color(1.06, 1.06, 1.04), Vector3(0.55, 0.55, 0.55), 0.72)
-	out["school_green"] = _tint_triplanar_variant(base_plaster, Color(0.18, 0.44, 0.28), Vector3(0.45, 0.45, 0.45), 0.74)
-	out["mushola_trim"] = _tint_triplanar_variant(base_plaster, Color(0.24, 0.56, 0.40), Vector3(0.45, 0.45, 0.45), 0.72)
-	out["blue_wall"] = _tint_triplanar_variant(base_plaster, Color(0.80, 0.89, 0.98), Vector3(0.36, 0.36, 0.36), 0.82)
-	out["shutter_metal"] = base_corrugated
-	out["corrugated_silver"] = _tint_variant(base_corrugated, Color(1.08, 1.10, 1.14), 0.36, 0.76)
-	out["blue_canopy"] = _tint_variant(base_corrugated, Color(0.20, 0.54, 0.95), 0.42, 0.48)
-	out["metal_dark"] = _triplanar_variant(base_iron, Vector3(1.1, 1.1, 1.1))
-	out["ridge_clay"] = _tint_triplanar_variant(base_roof, Color(0.86, 0.72, 0.64), Vector3(0.85, 0.85, 0.85), 0.80)
-	out["ridge_blue"] = _tint_triplanar_variant(base_roof_blue, Color(0.82, 0.90, 1.0), Vector3(0.85, 0.85, 0.85), 0.56)
-	out["ridge_green"] = _tint_triplanar_variant(base_roof_green, Color(0.82, 0.98, 0.86), Vector3(0.85, 0.85, 0.85), 0.58)
+	# Triplanar PBR variants with velvety painterly roughness (~0.86-0.92)
+	out["roof_canopy"] = _tint_triplanar_variant(base_roof, Color(1.02, 0.96, 0.90), Vector3(0.45, 0.45, 0.45), 0.88)
+	out["roof_blue_canopy"] = _tint_triplanar_variant(base_roof_blue, Color(0.94, 0.96, 1.00), Vector3(0.45, 0.45, 0.45), 0.86)
+	out["roof_green_canopy"] = _tint_triplanar_variant(base_roof_green, Color(0.94, 0.98, 0.92), Vector3(0.45, 0.45, 0.45), 0.86)
+	out["woven_bamboo"] = _tint_triplanar_variant(base_woven_bamboo, Color(1.02, 0.96, 0.88), Vector3(0.68, 0.68, 0.68), 0.88)
+	out["thatched_canopy"] = _tint_triplanar_variant(base_thatched, Color(1.02, 0.96, 0.86), Vector3(0.55, 0.55, 0.55), 0.95)
+	out["plaster_wall"] = _tint_triplanar_variant(base_plaster, Color(1.02, 0.99, 0.93), Vector3(0.34, 0.34, 0.34), 0.90)
+	out["brick_wall"] = _tint_triplanar_variant(base_brick, Color(1.00, 0.95, 0.90), Vector3(0.42, 0.42, 0.42), 0.90)
+	out["stone_foundation"] = _tint_triplanar_variant(base_stone, Color(0.98, 0.96, 0.94), Vector3(0.44, 0.44, 0.44), 0.92)
+	out["step_stone"] = _tint_triplanar_variant(base_stone, Color(1.38, 1.32, 1.18), Vector3(0.85, 0.85, 0.85), 0.90)
+	out["wood_plank"] = _tint_triplanar_variant(base_wood, Color(1.02, 0.96, 0.90), Vector3(0.55, 0.55, 0.55), 0.88)
+	out["wood_dark"] = _tint_triplanar_variant(base_dark_wood, Color(1.04, 0.94, 0.92), Vector3(0.65, 0.65, 0.65), 0.88)
+	out["wood_trim"] = _tint_triplanar_variant(base_dark_wood, Color(1.24, 1.14, 1.06), Vector3(0.75, 0.75, 0.75), 0.88)
+	out["concrete"] = _tint_triplanar_variant(base_concrete, Color(1.00, 0.98, 0.94), Vector3(0.32, 0.32, 0.32), 0.90)
+	out["concrete_tile"] = _tint_triplanar_variant(base_concrete, Color(1.10, 1.06, 0.99), Vector3(0.52, 0.52, 0.52), 0.86)
+	out["white_paint"] = _tint_triplanar_variant(base_plaster, Color(1.04, 1.03, 0.99), Vector3(0.55, 0.55, 0.55), 0.86)
+	out["school_green"] = _tint_triplanar_variant(base_plaster, Color(0.20, 0.44, 0.32), Vector3(0.45, 0.45, 0.45), 0.86)
+	out["mushola_trim"] = _tint_triplanar_variant(base_plaster, Color(0.24, 0.54, 0.42), Vector3(0.45, 0.45, 0.45), 0.86)
+	out["blue_wall"] = _tint_triplanar_variant(base_plaster, Color(0.82, 0.90, 0.96), Vector3(0.36, 0.36, 0.36), 0.88)
+	out["shutter_metal"] = _tint_variant(base_corrugated, Color(0.96, 0.98, 1.00), 0.62, 0.46)
+	out["corrugated_silver"] = _tint_variant(base_corrugated, Color(1.02, 1.05, 1.10), 0.58, 0.48)
+	out["blue_canopy"] = _tint_variant(base_corrugated, Color(0.26, 0.56, 0.90), 0.64, 0.24)
+	out["metal_dark"] = _tint_triplanar_variant(base_iron, Color(1.02, 1.00, 1.04), Vector3(1.1, 1.1, 1.1), 0.68)
+	out["ridge_clay"] = _tint_triplanar_variant(base_roof, Color(0.88, 0.72, 0.62), Vector3(0.85, 0.85, 0.85), 0.88)
+	out["ridge_blue"] = _tint_triplanar_variant(base_roof_blue, Color(0.84, 0.90, 0.98), Vector3(0.85, 0.85, 0.85), 0.84)
+	out["ridge_green"] = _tint_triplanar_variant(base_roof_green, Color(0.84, 0.96, 0.86), Vector3(0.85, 0.85, 0.85), 0.84)
 	out["soil_tilled"] = _triplanar_variant(base_soil, Vector3(0.75, 0.75, 0.75))
-	out["shutter_green"] = _tint_triplanar_variant(base_dark_wood, Color(0.32, 0.62, 0.42), Vector3(0.95, 0.95, 0.95), 0.72)
-	out["shutter_teak"] = _tint_triplanar_variant(base_dark_wood, Color(0.88, 0.76, 0.64), Vector3(0.95, 0.95, 0.95), 0.68)
-	out["chalkboard"] = _tint_triplanar_variant(base_concrete, Color(0.16, 0.22, 0.18), Vector3(1.0, 1.0, 1.0), 0.92)
-	out["terracotta_pot"] = _tint_triplanar_variant(base_roof, Color(1.08, 0.94, 0.82), Vector3(1.2, 1.2, 1.2), 0.78)
-	out["tikar_mat"] = _tint_triplanar_variant(base_bamboo, Color(1.16, 1.05, 0.78), Vector3(1.4, 1.4, 1.4), 0.88)
+	out["shutter_green"] = _tint_triplanar_variant(base_dark_wood, Color(0.30, 0.58, 0.44), Vector3(0.95, 0.95, 0.95), 0.86)
+	out["shutter_teak"] = _tint_triplanar_variant(base_dark_wood, Color(0.92, 0.78, 0.66), Vector3(0.95, 0.95, 0.95), 0.86)
+	out["chalkboard"] = _tint_triplanar_variant(base_concrete, Color(0.16, 0.22, 0.20), Vector3(1.0, 1.0, 1.0), 0.92)
+	out["terracotta_pot"] = _tint_triplanar_variant(base_roof, Color(1.06, 0.92, 0.80), Vector3(1.2, 1.2, 1.2), 0.86)
+	out["tikar_mat"] = _tint_triplanar_variant(base_bamboo, Color(1.14, 1.04, 0.80), Vector3(1.4, 1.4, 1.4), 0.90)
 
-	# Striped canvas awnings for Warung & roadside Lapak
-	out["awning_red_white"] = _make_striped_awning_mat(Color(0.84, 0.16, 0.16), Color(0.97, 0.95, 0.90))
-	out["awning_blue_white"] = _make_striped_awning_mat(Color(0.14, 0.46, 0.86), Color(0.97, 0.96, 0.92))
+	# Striped canvas awnings (soft warm matte cotton feel!)
+	out["awning_red_white"] = _make_striped_awning_mat(Color(0.82, 0.22, 0.20), Color(0.97, 0.94, 0.88))
+	out["awning_blue_white"] = _make_striped_awning_mat(Color(0.20, 0.48, 0.82), Color(0.97, 0.95, 0.90))
 
 	# Small prop & accent materials
 	out["bike_teal"] = _make_color_mat(Color(0.12, 0.64, 0.62), 0.26, 0.68)

@@ -12,6 +12,64 @@ const ROAD_SAMPLE_STEP: float = 1.85
 const RIVER_HALF_W: float = 6.2
 const RIVER_SAMPLE_STEP: float = 2.6
 
+const TERRAIN_SHADER_CODE: String = """
+shader_type spatial;
+render_mode cull_back, diffuse_burley, specular_disabled;
+
+uniform sampler2D grass_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform bool has_grass_tex = false;
+uniform vec3 sun_highlight : source_color = vec3(0.78, 0.87, 0.36);
+uniform vec3 grass_mid : source_color = vec3(0.42, 0.67, 0.28);
+uniform vec3 shadow_tint : source_color = vec3(0.27, 0.44, 0.48);
+uniform float wind_speed = 0.72;
+
+varying vec3 v_world_pos;
+
+void vertex() {
+	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+void fragment() {
+	vec3 base_col = COLOR.rgb;
+	// Detect grassy meadow areas so dirt roads, sandy banks, and rocky cliffs keep their true color
+	float grass_mask = clamp((base_col.g - base_col.r * 0.88) * 3.8, 0.0, 1.0);
+
+	// Soft painterly grass texture brushwork (subtle, no harsh noisy tiling)
+	if (has_grass_tex) {
+		vec3 tex_c = texture(grass_tex, v_world_pos.xz * 0.13).rgb;
+		float lum = dot(tex_c, vec3(0.33, 0.50, 0.17));
+		vec3 brush = mix(vec3(0.90), vec3(1.12), smoothstep(0.22, 0.66, lum));
+		base_col *= mix(vec3(1.0), brush, 0.42 * grass_mask + 0.16);
+	}
+
+	// Sweeping Ghibli / BotW wind waves across rolling meadows
+	float wave_a = sin(v_world_pos.x * 0.075 + v_world_pos.z * 0.055 - TIME * wind_speed);
+	float wave_b = sin(v_world_pos.x * -0.045 + v_world_pos.z * 0.095 - TIME * (wind_speed * 0.72) + 1.7);
+	float gust = smoothstep(0.05, 0.85, wave_a * 0.62 + wave_b * 0.38);
+	// Broad sunlit meadow tone variation
+	float macro = sin(v_world_pos.x * 0.022 + 0.4) * cos(v_world_pos.z * 0.025 - 0.6) * 0.5 + 0.5;
+	vec3 meadow_lit = mix(grass_mid, sun_highlight, gust * 0.56 + macro * 0.20);
+	ALBEDO = mix(base_col, mix(base_col, meadow_lit, 0.42), grass_mask);
+	ROUGHNESS = 0.94;
+	METALLIC = 0.0;
+}
+
+void light() {
+	float ndl = dot(NORMAL, LIGHT);
+	float att = smoothstep(0.12, 0.68, ATTENUATION);
+	if (LIGHT_IS_DIRECTIONAL) {
+		// Soft stepped 2-band Ghibli cel shading with cool teal-slate shadow tint
+		float ramp = smoothstep(-0.08, 0.26, ndl) * att;
+		vec3 lit = ALBEDO * (LIGHT_COLOR / PI) * 1.04;
+		vec3 sh = ALBEDO * shadow_tint * (LIGHT_COLOR / PI) * 1.25;
+		DIFFUSE_LIGHT += mix(sh, lit, ramp);
+	} else {
+		// Warm street lamps & house lights glow smoothly at night
+		DIFFUSE_LIGHT += ALBEDO * (LIGHT_COLOR / PI) * smoothstep(-0.12, 0.48, ndl) * ATTENUATION;
+	}
+}
+"""
+
 
 static func _get_tex(mats: Dictionary, key: String) -> Texture2D:
 	if mats.has(key) and mats[key] is Texture2D:
@@ -77,50 +135,50 @@ static func _vertex_color(x: float, z: float, h: float, n: Vector3) -> Color:
 	var macro: float = TerrainData.fbm(x * 0.032 + 1.4, z * 0.032 - 2.1, 3) * 0.5 + 0.5
 	var micro: float = TerrainData.fbm(x * 0.095 - 4.2, z * 0.095 + 3.3, 2) * 0.5 + 0.5
 
-	# Base lush tropical Indonesian valley grass (multiplied by deeper emerald grass PBR)
-	var col_lush := Color(0.84, 0.94, 0.68).lerp(Color(0.64, 0.84, 0.50), macro)
-	col_lush = col_lush.lerp(Color(0.92, 0.98, 0.70), micro * 0.26)
+	# True lush Ghibli meadow base (used directly by painterly terrain shader!)
+	var col_lush := Color(0.46, 0.69, 0.25).lerp(Color(0.28, 0.52, 0.27), macro)
+	col_lush = col_lush.lerp(Color(0.62, 0.78, 0.30), micro * 0.30)
 	var col: Color = col_lush
 
 	# Golden-green wet rice paddy region (sawah berundak)
 	if TerrainData.is_in_sawah(x, z):
 		var paddy_t: float = 0.72
-		var sawah_col := Color(0.76, 0.86, 0.42).lerp(Color(0.64, 0.76, 0.34), micro)
+		var sawah_col := Color(0.56, 0.68, 0.26).lerp(Color(0.42, 0.56, 0.22), micro)
 		col = col.lerp(sawah_col, paddy_t)
 
-	# Subtle warm compacted courtyard under building pads
+	# Warm compacted sandy courtyard under building pads
 	var pad_t: float = _nearest_pad_blend(x, z)
 	if pad_t > 0.01:
-		col = col.lerp(Color(0.92, 0.84, 0.66), pad_t * 0.45)
+		col = col.lerp(Color(0.76, 0.58, 0.38), pad_t * 0.52)
 
-	# Road edge sandy-cream blending smoothly beneath 3D road ribbons
+	# Road edge warm sandy-ochre blending beneath 3D road ribbons
 	var rd: float = TerrainData.road_distance(x, z)
 	if rd < 4.5:
 		var rt: float = 1.0 - smoothstep(1.8, 4.5, rd)
-		col = col.lerp(Color(0.98, 0.84, 0.64), rt * 0.88)
+		col = col.lerp(Color(0.80, 0.60, 0.40), rt * 0.88)
 
 	# Riverbank sand & wet river pebbles
 	var rvd: float = TerrainData.river_distance(x, z)
 	if rvd < 9.2 or h < TerrainData.WATER_LEVEL + 0.55:
 		var bank_t: float = 1.0 - smoothstep(3.6, 9.2, rvd)
 		var wet_t: float = 1.0 - smoothstep(TerrainData.WATER_LEVEL - 0.15, TerrainData.WATER_LEVEL + 0.65, h)
-		var sand_col := Color(0.94, 0.82, 0.62)
-		var pebble_col := Color(0.50, 0.48, 0.42)
+		var sand_col := Color(0.76, 0.63, 0.44)
+		var pebble_col := Color(0.36, 0.39, 0.37)
 		col = col.lerp(sand_col, clampf(bank_t * 0.82, 0.0, 1.0))
 		col = col.lerp(pebble_col, clampf(wet_t * 0.82, 0.0, 1.0))
 
-	# Steep volcanic rock/cliff slopes
+	# Steep volcanic rock/cliff slopes (subtle warm slate-teal Ghibli tint)
 	var slope: float = 1.0 - clampf(n.y, 0.0, 1.0)
 	if slope > 0.16:
 		var cliff_t: float = smoothstep(0.16, 0.42, slope)
-		var rock_col := Color(0.62, 0.64, 0.56).lerp(Color(0.50, 0.52, 0.48), macro)
+		var rock_col := Color(0.43, 0.45, 0.47).lerp(Color(0.34, 0.38, 0.44), macro)
 		col = col.lerp(rock_col, cliff_t * 0.85)
 
-	# Distant mountain jungle & cool blue-gray volcanic peaks
+	# Distant mountain jungle & dreamy blue-teal Ghibli peaks
 	var dist_r: float = Vector2(x, z).length()
 	if dist_r > 88.0 or h > 13.0:
 		var m_t: float = maxf(smoothstep(88.0, 148.0, dist_r), smoothstep(13.0, 32.0, h))
-		var ridge_col := Color(0.46, 0.64, 0.46).lerp(Color(0.48, 0.56, 0.60), smoothstep(18.0, 38.0, h))
+		var ridge_col := Color(0.32, 0.52, 0.45).lerp(Color(0.44, 0.54, 0.66), smoothstep(18.0, 38.0, h))
 		col = col.lerp(ridge_col, m_t * 0.78)
 
 	return col
@@ -200,12 +258,14 @@ static func _build_terrain_mesh(parent: Node3D, mats: Dictionary) -> MeshInstanc
 	mi.name = "ValleyTerrain"
 	mi.mesh = mesh
 
-	var base_grass: StandardMaterial3D = _get_mat(mats, "grass", Color(0.42, 0.62, 0.28), 0.92)
-	var t_mat: StandardMaterial3D = base_grass.duplicate()
-	t_mat.albedo_color = Color(1.0, 1.0, 1.0)
-	t_mat.vertex_color_use_as_albedo = true
-	t_mat.roughness = 0.92
-	t_mat.metallic = 0.0
+	var t_shader := Shader.new()
+	t_shader.code = TERRAIN_SHADER_CODE
+	var t_mat := ShaderMaterial.new()
+	t_mat.shader = t_shader
+	var grass_tex: Texture2D = _get_tex(mats, "grass")
+	if grass_tex != null:
+		t_mat.set_shader_parameter("grass_tex", grass_tex)
+		t_mat.set_shader_parameter("has_grass_tex", true)
 	mi.material_override = t_mat
 	parent.add_child(mi)
 
@@ -312,7 +372,7 @@ static func _build_roads(parent: Node3D, mats: Dictionary) -> MeshInstance3D:
 	mi.name = "VillageDirtRoads"
 	mi.mesh = mesh
 	var road_mat: StandardMaterial3D = _get_mat(mats, "dirt_road", Color(0.84, 0.63, 0.42), 0.88).duplicate()
-	road_mat.albedo_color = Color(1.04, 1.00, 0.94)
+	road_mat.albedo_color = Color(0.84, 0.72, 0.56)
 	road_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	road_mat.roughness = 0.88
 	mi.material_override = road_mat

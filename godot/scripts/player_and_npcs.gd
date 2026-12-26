@@ -1,17 +1,70 @@
 class_name PlayerAndNPCs
 extends RefCounted
 
-## Stylized yet richly textured 3D Bocil character, village NPCs, sleeping warung cat,
-## roaming kampung chickens, stitched-leather soccer ball with slope physics, golden night
-## fireflies, and tap-to-walk target ring.
-## Lightweight PBR procedural textures (albedo + Sobel normal + roughness) cached locally
-## for smooth mobile FPS on Godot 4.8 gl_compatibility.
-## Character forward convention: local -Z faces forward (backpack at +Z).
+## Studio Ghibli / painterly anime 3D Bocil character, village NPCs, sleeping warung cat,
+## roaming kampung chickens (3 road + 3 kandang_ayam), 2 grazing goats (kandang_kambing),
+## stitched-leather soccer ball with slope physics, golden night fireflies, and target ring.
+## Uses a lightweight soft-stepped cel/painterly spatial shader (gl_compatibility safe)
+## preserving all procedural textures with cool slate-blue shadows and subtle warm rim light.
+## Character forward convention: local -Z faces forward (explorer backpack at +Z).
 
 const BALL_RADIUS: float = 0.24
 const LAPANGAN_CENTER: Vector2 = Vector2(-34.0, 24.0)
 const LAPANGAN_MAX_DIST: float = 15.5
 const FIREFLY_COUNT: int = 72
+
+const PAINTERLY_SHADER_CODE: String = """
+shader_type spatial;
+render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_lambert, specular_disabled;
+
+uniform vec4 albedo_tint : source_color = vec4(1.0, 1.0, 1.0, 1.0);
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform bool use_tex = false;
+uniform vec2 uv_scale = vec2(1.0, 1.0);
+uniform vec3 shadow_tint : source_color = vec3(0.56, 0.64, 0.78);
+uniform vec3 rim_color : source_color = vec3(1.0, 0.94, 0.78);
+uniform float rim_strength = 0.24;
+uniform vec3 emit_color : source_color = vec3(0.0, 0.0, 0.0);
+uniform float emit_energy = 0.0;
+
+void fragment() {
+	vec3 col = albedo_tint.rgb;
+	if (use_tex) {
+		col *= texture(albedo_tex, UV * uv_scale).rgb;
+	}
+	ALBEDO = col;
+	ROUGHNESS = 0.92;
+	SPECULAR = 0.04;
+	if (emit_energy > 0.0) {
+		EMISSION = emit_color * emit_energy;
+	}
+}
+
+void light() {
+	vec3 lc = LIGHT_COLOR / 3.14159265;
+	float ndl = dot(NORMAL, LIGHT);
+	float soft_step = smoothstep(-0.08, 0.22, ndl);
+	float lit = soft_step * ATTENUATION;
+	if (LIGHT_IS_DIRECTIONAL) {
+		float hi_step = smoothstep(0.62, 0.88, ndl) * ATTENUATION;
+		vec3 shade = mix(shadow_tint, vec3(1.0), lit);
+		shade += vec3(0.08, 0.06, 0.02) * hi_step;
+		float fresnel = pow(1.0 - max(dot(NORMAL, VIEW), 0.0), 3.2);
+		float rim = smoothstep(0.45, 0.85, fresnel) * max(ndl * 0.5 + 0.5, 0.15) * rim_strength;
+		DIFFUSE_LIGHT += (shade * lc * 0.96) + (rim_color * lc * rim * 0.65);
+	} else {
+		DIFFUSE_LIGHT += min(lc * ATTENUATION, vec3(0.42)) * max(ndl, 0.12) * 0.82;
+	}
+}"""
+
+static var _cached_shader: Shader = null
+
+
+static func _get_painterly_shader() -> Shader:
+	if _cached_shader == null:
+		_cached_shader = Shader.new()
+		_cached_shader.code = PAINTERLY_SHADER_CODE
+	return _cached_shader
 
 
 static func build(parent: Node3D) -> Dictionary:
@@ -35,7 +88,7 @@ static func build(parent: Node3D) -> Dictionary:
 	# 2. Village NPCs
 	var npcs: Dictionary = {}
 
-	# Budi (kaos biru sporty) at Lapangan Bola — 12:00 to 17:00
+	# Budi (kaos biru) at Lapangan Bola — 12:00 to 17:00
 	var budi_pos := Vector2(-30.5, 21.8)
 	var budi_data: Dictionary = _build_npc(
 		root, shadow_mat, mats, "NPC_Budi",
@@ -103,7 +156,6 @@ static func build(parent: Node3D) -> Dictionary:
 		{"home": Vector2(-15.5, -4.8), "mat": mats["feather_brown"], "pen": false},
 		{"home": Vector2(2.6, -1.6), "mat": mats["feather_white"], "pen": false},
 		{"home": Vector2(-4.5, 19.2), "mat": mats["feather_dark"], "pen": false},
-		# Kandang ayam pen area (x: -31.2..-26.8, z: -20.5..-16.2; hut centered -29.0, -19.2)
 		{"home": Vector2(-28.4, -17.3), "mat": mats["feather_white"], "pen": true},
 		{"home": Vector2(-29.8, -17.6), "mat": mats["feather_brown"], "pen": true},
 		{"home": Vector2(-27.6, -16.8), "mat": mats["feather_dark"], "pen": true},
@@ -114,7 +166,7 @@ static func build(parent: Node3D) -> Dictionary:
 		var c_data: Dictionary = _build_chicken(root, shadow_mat, mats, cs["home"], cs["mat"], i, bool(cs["pen"]))
 		chickens.append(c_data)
 
-	# 4b. 2 Cute 3D goats (kambing) inside kandang_kambing front pen (x: -17.4..-13.6, z: -20.2..-17.6)
+	# 4b. 2 Cute 3D goats (kambing) inside kandang_kambing front pen
 	var goats: Array = [
 		_build_goat(root, shadow_mat, mats, Vector2(-16.1, -18.8), 0.55, mats["goat_white"], mats["goat_cream_patch"], 0),
 		_build_goat(root, shadow_mat, mats, Vector2(-14.7, -19.2), -0.65, mats["goat_brown"], mats["goat_white"], 1),
@@ -125,7 +177,7 @@ static func build(parent: Node3D) -> Dictionary:
 	var ball_mesh: MeshInstance3D = ball_bundle["mesh"]
 	var ball_shadow: MeshInstance3D = ball_bundle["shadow"]
 
-	# 6. Golden night fireflies (MultiMeshInstance3D — ultra fast on mobile gl_compatibility)
+	# 6. Golden night fireflies
 	var firefly_bundle: Dictionary = _build_fireflies(root)
 	var fireflies_root: Node3D = firefly_bundle["root"]
 	var firefly_mm: MultiMesh = firefly_bundle["multimesh"]
@@ -167,7 +219,6 @@ static func build(parent: Node3D) -> Dictionary:
 	}
 
 
-## Helper for main.gd to animate the player limbs, bounce, backpack sway, and ground tilt.
 static func animate_player(
 	parts: Dictionary,
 	speed_ratio: float,
@@ -237,7 +288,6 @@ static func animate_player(
 			shadow.basis = Basis.IDENTITY
 
 
-## Helper to kick the 3D soccer ball in a horizontal direction.
 static func kick_ball(ball: MeshInstance3D, dir_xz: Vector2, speed: float = 8.5) -> void:
 	if ball == null:
 		return
@@ -374,7 +424,6 @@ static func _tick_ambient(
 			var gbr: float = sin(elapsed * 1.7 + g_ph) * 0.025
 			g_body.scale = Vector3(1.0 + gbr * 0.3, 1.0 + gbr, 1.0 + gbr * 0.3)
 		if g_head:
-			# Alternate gently between grazing down and looking up cheerfully
 			var graze: float = clampf(sin(elapsed * 0.55 + g_ph) * 1.2 + 0.15, -0.2, 1.0)
 			g_head.rotation.x = lerpf(0.05, -0.68, graze) + sin(elapsed * 3.8 + g_ph) * 0.045 * graze
 			g_head.rotation.y = sin(elapsed * 0.72 + g_ph * 1.5) * 0.22
@@ -489,7 +538,7 @@ static func _tick_ambient(
 		ring.position.y = ry
 
 
-# --- Lightweight Procedural PBR Texture Generator (Cached & Fast) ---
+# --- Lightweight Procedural Painterly Textures & Soft-Matte Ghibli Shader ---
 
 static func _hash2i(x: int, y: int, seed_v: int) -> float:
 	var n: int = (x * 374761393 + y * 668265263 + seed_v * 1442695041)
@@ -497,65 +546,50 @@ static func _hash2i(x: int, y: int, seed_v: int) -> float:
 	return float((n ^ (n >> 16)) & 0x7fffffff) / 2147483647.0
 
 
-static func _make_normal_from_height(hbuf: PackedFloat32Array, w: int, h: int, strength: float) -> ImageTexture:
-	var bytes := PackedByteArray()
-	bytes.resize(w * h * 3)
-	var idx: int = 0
-	for y in range(h):
-		var ym: int = (y - 1 + h) % h
-		var yp: int = (y + 1) % h
-		for x in range(w):
-			var xm: int = (x - 1 + w) % w
-			var xp: int = (x + 1) % w
-			var tl: float = hbuf[ym * w + xm]
-			var t: float = hbuf[ym * w + x]
-			var tr: float = hbuf[ym * w + xp]
-			var l: float = hbuf[y * w + xm]
-			var r: float = hbuf[y * w + xp]
-			var bl: float = hbuf[yp * w + xm]
-			var b: float = hbuf[yp * w + x]
-			var br: float = hbuf[yp * w + xp]
-			var dx: float = (tr + 2.0 * r + br - (tl + 2.0 * l + bl)) * strength
-			var dy: float = (bl + 2.0 * b + br - (tl + 2.0 * t + tr)) * strength
-			var inv_len: float = 1.0 / sqrt(dx * dx + dy * dy + 1.0)
-			bytes[idx] = int(clampf((-dx * inv_len * 0.5 + 0.5) * 255.0, 0.0, 255.0))
-			bytes[idx + 1] = int(clampf((-dy * inv_len * 0.5 + 0.5) * 255.0, 0.0, 255.0))
-			bytes[idx + 2] = int(clampf((inv_len * 0.5 + 0.5) * 255.0, 0.0, 255.0))
-			idx += 3
-	var img := Image.create_from_data(w, h, false, Image.FORMAT_RGB8, bytes)
-	img.generate_mipmaps()
-	return ImageTexture.create_from_image(img)
-
-
-static func _make_pbr_mat(
+static func _make_painterly_mat(
 	albedo_tex: ImageTexture,
-	normal_tex: ImageTexture,
-	rough_val: float,
-	normal_scale: float = 0.65,
-	uv_scale: Vector3 = Vector3.ONE,
-	metallic_val: float = 0.0,
-	rough_tex: ImageTexture = null
-) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = albedo_tex
-	if normal_tex != null:
-		m.normal_enabled = true
-		m.normal_texture = normal_tex
-		m.normal_scale = normal_scale
-	m.roughness = rough_val
-	if rough_tex != null:
-		m.roughness_texture = rough_tex
-	m.metallic = metallic_val
-	m.uv1_scale = uv_scale
-	return m
+	uv_scale: Vector2 = Vector2.ONE,
+	rim_strength: float = 0.24,
+	shadow_tint: Color = Color(0.56, 0.64, 0.78),
+	emit_col: Color = Color.BLACK,
+	emit_e: float = 0.0
+) -> ShaderMaterial:
+	var sm := ShaderMaterial.new()
+	sm.shader = _get_painterly_shader()
+	sm.set_shader_parameter("albedo_tint", Color.WHITE)
+	if albedo_tex != null:
+		sm.set_shader_parameter("albedo_tex", albedo_tex)
+		sm.set_shader_parameter("use_tex", true)
+	else:
+		sm.set_shader_parameter("use_tex", false)
+	sm.set_shader_parameter("uv_scale", uv_scale)
+	sm.set_shader_parameter("shadow_tint", Vector3(shadow_tint.r, shadow_tint.g, shadow_tint.b))
+	sm.set_shader_parameter("rim_strength", rim_strength)
+	sm.set_shader_parameter("emit_color", Vector3(emit_col.r, emit_col.g, emit_col.b))
+	sm.set_shader_parameter("emit_energy", emit_e)
+	return sm
 
 
-static func _gen_weave_pair(base: Color, accent: Color, seed_v: int, cell: int, stripe_mode: int = 0) -> Dictionary:
+static func _make_painterly_color(
+	col: Color,
+	rim_strength: float = 0.18,
+	emit_col: Color = Color.BLACK,
+	emit_e: float = 0.0
+) -> ShaderMaterial:
+	var sm := ShaderMaterial.new()
+	sm.shader = _get_painterly_shader()
+	sm.set_shader_parameter("albedo_tint", col)
+	sm.set_shader_parameter("use_tex", false)
+	sm.set_shader_parameter("rim_strength", rim_strength)
+	sm.set_shader_parameter("emit_color", Vector3(emit_col.r, emit_col.g, emit_col.b))
+	sm.set_shader_parameter("emit_energy", emit_e)
+	return sm
+
+
+static func _gen_weave_tex(base: Color, accent: Color, seed_v: int, cell: int, stripe_mode: int = 0) -> ImageTexture:
 	var s: int = 128
 	var alb := PackedByteArray()
 	alb.resize(s * s * 3)
-	var hbuf := PackedFloat32Array()
-	hbuf.resize(s * s)
 	var idx: int = 0
 	for y in range(s):
 		for x in range(s):
@@ -563,18 +597,14 @@ static func _gen_weave_pair(base: Color, accent: Color, seed_v: int, cell: int, 
 			var fy: float = float(y % cell) / float(cell)
 			var checker: bool = ((x / cell) + (y / cell)) % 2 == 0
 			var ridge: float = sin(fx * PI) if checker else sin(fy * PI)
-			var noise: float = (_hash2i(x, y, seed_v) - 0.5) * 0.09
-			var hv: float = clampf(0.45 + ridge * 0.35 + noise, 0.0, 1.0)
-			hbuf[y * s + x] = hv
+			var noise: float = (_hash2i(x, y, seed_v) - 0.5) * 0.08
+			var brush: float = sin(float(y) * 0.22 + float(x) * 0.06) * 0.035
 
-			var col: Color = base.lerp(accent, ridge * 0.28 + noise * 0.6)
+			var col: Color = base.lerp(accent, ridge * 0.22 + noise * 0.5 + brush)
 			if stripe_mode == 1:
-				# Denim diagonal twill
 				var tw: float = sin(float(x + y) * 0.9) * 0.5 + 0.5
-				col = base.lerp(accent, tw * 0.35 + noise * 0.5)
-				hbuf[y * s + x] = clampf(0.4 + tw * 0.35 + noise, 0.0, 1.0)
+				col = base.lerp(accent, tw * 0.28 + noise * 0.4)
 			elif stripe_mode == 2:
-				# Authentic Indonesian sarung plaid (kotak-kotak)
 				var px: int = x % 32
 				var py: int = y % 32
 				var gx: bool = (px >= 12 and px <= 16) or (px >= 28)
@@ -582,15 +612,14 @@ static func _gen_weave_pair(base: Color, accent: Color, seed_v: int, cell: int, 
 				var fine_x: bool = (px == 6 or px == 22)
 				var fine_y: bool = (py == 6 or py == 22)
 				if gx and gy:
-					col = base.darkened(0.42)
+					col = base.darkened(0.40)
 				elif gx or gy:
-					col = base.darkened(0.24)
+					col = base.darkened(0.22)
 				elif fine_x or fine_y:
 					col = accent
 			elif stripe_mode == 3:
-				# Subtle baju koko embroidered vertical placket near center
 				if absf(float(x) - 64.0) < 4.5 and (y % 12 < 8):
-					col = accent.lerp(base, 0.3)
+					col = accent.lerp(base, 0.25)
 
 			alb[idx] = int(clampf(col.r * 255.0, 0.0, 255.0))
 			alb[idx + 1] = int(clampf(col.g * 255.0, 0.0, 255.0))
@@ -599,25 +628,20 @@ static func _gen_weave_pair(base: Color, accent: Color, seed_v: int, cell: int, 
 
 	var a_img := Image.create_from_data(s, s, false, Image.FORMAT_RGB8, alb)
 	a_img.generate_mipmaps()
-	var a_tex := ImageTexture.create_from_image(a_img)
-	var n_tex := _make_normal_from_height(hbuf, s, s, 1.4)
-	return {"albedo": a_tex, "normal": n_tex}
+	return ImageTexture.create_from_image(a_img)
 
 
-static func _gen_skin_tex(base: Color, seed_v: int) -> Dictionary:
+static func _gen_skin_tex(base: Color, seed_v: int) -> ImageTexture:
 	var s: int = 64
 	var alb := PackedByteArray()
 	alb.resize(s * s * 3)
-	var hbuf := PackedFloat32Array()
-	hbuf.resize(s * s)
 	var idx: int = 0
 	for y in range(s):
 		for x in range(s):
-			var n: float = (_hash2i(x, y, seed_v) - 0.5) * 0.045
+			var n: float = (_hash2i(x, y, seed_v) - 0.5) * 0.035
 			var warm_wave: float = sin(float(y) * 0.14 + float(x) * 0.08) * 0.025
-			hbuf[y * s + x] = 0.5 + n * 2.5
 			var col := Color(
-				clampf(base.r + n + warm_wave * 0.7, 0.0, 1.0),
+				clampf(base.r + n + warm_wave * 0.6, 0.0, 1.0),
 				clampf(base.g + n * 0.8 + warm_wave * 0.3, 0.0, 1.0),
 				clampf(base.b + n * 0.7 - warm_wave * 0.2, 0.0, 1.0)
 			)
@@ -627,106 +651,81 @@ static func _gen_skin_tex(base: Color, seed_v: int) -> Dictionary:
 			idx += 3
 	var a_img := Image.create_from_data(s, s, false, Image.FORMAT_RGB8, alb)
 	a_img.generate_mipmaps()
-	return {
-		"albedo": ImageTexture.create_from_image(a_img),
-		"normal": _make_normal_from_height(hbuf, s, s, 0.55),
-	}
+	return ImageTexture.create_from_image(a_img)
 
 
-static func _gen_hair_tex() -> Dictionary:
+static func _gen_hair_tex() -> ImageTexture:
 	var s: int = 128
 	var alb := PackedByteArray()
 	alb.resize(s * s * 3)
-	var hbuf := PackedFloat32Array()
-	hbuf.resize(s * s)
-	var base := Color("#1c1512")
-	var hi := Color("#3a2d27")
+	# Warm dark espresso-brown painterly hair (harmonizes with Ghibli purple-brown shadows)
+	var base := Color("#2a1e1c")
+	var hi := Color("#543d38")
 	var idx: int = 0
 	for y in range(s):
 		for x in range(s):
-			var strand: float = sin(float(x) * 1.15 + sin(float(y) * 0.09) * 1.6) * 0.5 + 0.5
-			var fine: float = _hash2i(x / 2, y / 12, 91) * 0.4
+			var strand: float = sin(float(x) * 1.05 + sin(float(y) * 0.09) * 1.5) * 0.5 + 0.5
+			var fine: float = _hash2i(x / 2, y / 14, 91) * 0.35
 			var v: float = clampf(strand * 0.65 + fine * 0.35, 0.0, 1.0)
-			hbuf[y * s + x] = v
-			var col: Color = base.lerp(hi, v * 0.62)
+			var col: Color = base.lerp(hi, v * 0.58)
 			alb[idx] = int(col.r * 255.0)
 			alb[idx + 1] = int(col.g * 255.0)
 			alb[idx + 2] = int(col.b * 255.0)
 			idx += 3
 	var a_img := Image.create_from_data(s, s, false, Image.FORMAT_RGB8, alb)
 	a_img.generate_mipmaps()
-	return {
-		"albedo": ImageTexture.create_from_image(a_img),
-		"normal": _make_normal_from_height(hbuf, s, s, 1.9),
-	}
+	return ImageTexture.create_from_image(a_img)
 
 
-static func _gen_canvas_bag_tex(base: Color, trim: Color) -> Dictionary:
+static func _gen_canvas_bag_tex(base: Color, trim: Color) -> ImageTexture:
 	var s: int = 128
 	var alb := PackedByteArray()
 	alb.resize(s * s * 3)
-	var hbuf := PackedFloat32Array()
-	hbuf.resize(s * s)
 	var idx: int = 0
 	for y in range(s):
 		for x in range(s):
-			var weave: float = (sin(float(x) * 1.8) + cos(float(y) * 1.8)) * 0.14
-			var n: float = (_hash2i(x, y, 47) - 0.5) * 0.08
+			var weave: float = (sin(float(x) * 1.7) + cos(float(y) * 1.7)) * 0.12
+			var n: float = (_hash2i(x, y, 47) - 0.5) * 0.07
 			var stitch: bool = (x == 10 or x == 117 or y == 10 or y == 117) and (((x + y) / 4) % 2 == 0)
 			var zipper: bool = (y >= 60 and y <= 65 and x > 14 and x < 114)
-			var col: Color = base.lerp(trim, clampf(0.18 + weave + n, 0.0, 0.65))
-			var hv: float = 0.5 + weave * 0.8 + n
+			var col: Color = base.lerp(trim, clampf(0.18 + weave + n, 0.0, 0.60))
 			if stitch:
-				col = Color("#fff3cf")
-				hv = 0.9
+				col = Color("#fff2d1")
 			elif zipper:
-				col = Color("#4a3a22") if ((x / 3) % 2 == 0) else Color("#c9b06b")
-				hv = 0.25 if ((x / 3) % 2 == 0) else 0.85
-			hbuf[y * s + x] = clampf(hv, 0.0, 1.0)
+				col = Color("#4f3a26") if ((x / 3) % 2 == 0) else Color("#d1b26d")
 			alb[idx] = int(clampf(col.r * 255.0, 0.0, 255.0))
 			alb[idx + 1] = int(clampf(col.g * 255.0, 0.0, 255.0))
 			alb[idx + 2] = int(clampf(col.b * 255.0, 0.0, 255.0))
 			idx += 3
 	var a_img := Image.create_from_data(s, s, false, Image.FORMAT_RGB8, alb)
 	a_img.generate_mipmaps()
-	return {
-		"albedo": ImageTexture.create_from_image(a_img),
-		"normal": _make_normal_from_height(hbuf, s, s, 1.8),
-	}
+	return ImageTexture.create_from_image(a_img)
 
 
-static func _gen_leather_tex(base: Color, seed_v: int) -> Dictionary:
+static func _gen_leather_tex(base: Color, seed_v: int) -> ImageTexture:
 	var s: int = 64
 	var alb := PackedByteArray()
 	alb.resize(s * s * 3)
-	var hbuf := PackedFloat32Array()
-	hbuf.resize(s * s)
 	var idx: int = 0
 	for y in range(s):
 		for x in range(s):
-			var pebble: float = sin(float(x) * 0.85 + _hash2i(x / 3, y / 3, seed_v) * 2.5) * cos(float(y) * 0.85)
-			var n: float = (_hash2i(x, y, seed_v + 5) - 0.5) * 0.1
-			var hv: float = clampf(0.5 + pebble * 0.28 + n, 0.0, 1.0)
-			hbuf[y * s + x] = hv
-			var col: Color = base.lightened((hv - 0.5) * 0.16)
+			var pebble: float = sin(float(x) * 0.8 + _hash2i(x / 3, y / 3, seed_v) * 2.2) * cos(float(y) * 0.8)
+			var n: float = (_hash2i(x, y, seed_v + 5) - 0.5) * 0.09
+			var hv: float = clampf(0.5 + pebble * 0.24 + n, 0.0, 1.0)
+			var col: Color = base.lightened((hv - 0.5) * 0.14)
 			alb[idx] = int(clampf(col.r * 255.0, 0.0, 255.0))
 			alb[idx + 1] = int(clampf(col.g * 255.0, 0.0, 255.0))
 			alb[idx + 2] = int(clampf(col.b * 255.0, 0.0, 255.0))
 			idx += 3
 	var a_img := Image.create_from_data(s, s, false, Image.FORMAT_RGB8, alb)
 	a_img.generate_mipmaps()
-	return {
-		"albedo": ImageTexture.create_from_image(a_img),
-		"normal": _make_normal_from_height(hbuf, s, s, 1.7),
-	}
+	return ImageTexture.create_from_image(a_img)
 
 
-static func _gen_feather_tex(c1: Color, c2: Color, tip: Color, seed_v: int) -> Dictionary:
+static func _gen_feather_tex(c1: Color, c2: Color, tip: Color, seed_v: int) -> ImageTexture:
 	var s: int = 128
 	var alb := PackedByteArray()
 	alb.resize(s * s * 3)
-	var hbuf := PackedFloat32Array()
-	hbuf.resize(s * s)
 	var idx: int = 0
 	for y in range(s):
 		var row: int = y / 16
@@ -735,37 +734,30 @@ static func _gen_feather_tex(c1: Color, c2: Color, tip: Color, seed_v: int) -> D
 		for x in range(s):
 			var fx: float = float((x + shift) % 16) / 16.0 - 0.5
 			var arch: float = 1.0 - (fx * fx * 4.0)
-			var plume: float = clampf(arch - (1.0 - fy) * 0.45, 0.0, 1.0)
+			var plume: float = clampf(arch - (1.0 - fy) * 0.42, 0.0, 1.0)
 			var rachis: float = 1.0 - smoothstep(0.0, 0.12, absf(fx))
 			var tint_v: float = _hash2i((x + shift) / 16, row, seed_v)
 			var col: Color = c1.lerp(c2, tint_v)
 			if fy > 0.72 and arch > 0.25:
 				col = col.lerp(tip, (fy - 0.72) * 2.5)
-			col = col.lightened(rachis * 0.14)
-			col = col.darkened((1.0 - plume) * 0.28)
-			var barb: float = sin(float(x) * 2.2) * 0.05
-			hbuf[y * s + x] = clampf(0.25 + plume * 0.58 + rachis * 0.17 + barb, 0.0, 1.0)
+			col = col.lightened(rachis * 0.12)
+			col = col.darkened((1.0 - plume) * 0.22)
 			alb[idx] = int(clampf(col.r * 255.0, 0.0, 255.0))
 			alb[idx + 1] = int(clampf(col.g * 255.0, 0.0, 255.0))
 			alb[idx + 2] = int(clampf(col.b * 255.0, 0.0, 255.0))
 			idx += 3
 	var a_img := Image.create_from_data(s, s, false, Image.FORMAT_RGB8, alb)
 	a_img.generate_mipmaps()
-	return {
-		"albedo": ImageTexture.create_from_image(a_img),
-		"normal": _make_normal_from_height(hbuf, s, s, 2.2),
-	}
+	return ImageTexture.create_from_image(a_img)
 
 
-static func _gen_cat_tabby_tex() -> Dictionary:
+static func _gen_cat_tabby_tex() -> ImageTexture:
 	var s: int = 128
 	var alb := PackedByteArray()
 	alb.resize(s * s * 3)
-	var hbuf := PackedFloat32Array()
-	hbuf.resize(s * s)
-	var orange := Color("#e88a35")
-	var stripe := Color("#9e4812")
-	var cream := Color("#fae8c8")
+	var orange := Color("#e88f42")
+	var stripe := Color("#a64e1e")
+	var cream := Color("#fae9cc")
 	var idx: int = 0
 	for y in range(s):
 		for x in range(s):
@@ -773,37 +765,26 @@ static func _gen_cat_tabby_tex() -> Dictionary:
 			var v: float = float(y) / float(s)
 			var wave: float = sin(u * TAU * 5.0 + sin(v * TAU * 2.0) * 1.4)
 			var stripe_mask: float = smoothstep(0.32, 0.72, wave)
-			var fur: float = sin(float(y) * 1.9 + _hash2i(x / 2, y / 6, 77) * 3.1) * 0.5 + 0.5
-			var n: float = (_hash2i(x, y, 78) - 0.5) * 0.08
-			var col: Color = orange.lerp(stripe, stripe_mask * 0.82)
-			# Soft creamy belly gradient near edges
+			var fur: float = sin(float(y) * 1.8 + _hash2i(x / 2, y / 6, 77) * 3.1) * 0.5 + 0.5
+			var col: Color = orange.lerp(stripe, stripe_mask * 0.78)
 			var cream_m: float = smoothstep(0.75, 0.98, absf(v * 2.0 - 1.0))
 			col = col.lerp(cream, cream_m * 0.65)
-			col = col.lightened((fur - 0.5) * 0.14 + n)
-			hbuf[y * s + x] = clampf(0.4 + fur * 0.42 + n, 0.0, 1.0)
+			col = col.lightened((fur - 0.5) * 0.12)
 			alb[idx] = int(clampf(col.r * 255.0, 0.0, 255.0))
 			alb[idx + 1] = int(clampf(col.g * 255.0, 0.0, 255.0))
 			alb[idx + 2] = int(clampf(col.b * 255.0, 0.0, 255.0))
 			idx += 3
 	var a_img := Image.create_from_data(s, s, false, Image.FORMAT_RGB8, alb)
 	a_img.generate_mipmaps()
-	return {
-		"albedo": ImageTexture.create_from_image(a_img),
-		"normal": _make_normal_from_height(hbuf, s, s, 2.0),
-	}
+	return ImageTexture.create_from_image(a_img)
 
 
-static func _gen_soccer_ball_mat() -> StandardMaterial3D:
+static func _gen_soccer_ball_mat() -> Material:
 	var w: int = 256
 	var h: int = 128
 	var alb := PackedByteArray()
 	alb.resize(w * h * 3)
-	var rgh := PackedByteArray()
-	rgh.resize(w * h)
-	var hbuf := PackedFloat32Array()
-	hbuf.resize(w * h)
 
-	# 12 dodecahedron vertices (pentagon black panel centers on unit sphere)
 	var centers: Array[Vector3] = []
 	var phi: float = (1.0 + sqrt(5.0)) * 0.5
 	var raw_pts: Array[Vector3] = [
@@ -814,7 +795,6 @@ static func _gen_soccer_ball_mat() -> StandardMaterial3D:
 	for p in raw_pts:
 		centers.append(p.normalized())
 
-	# 20 icosahedron/hex centers (white panels)
 	var white_centers: Array[Vector3] = []
 	for i in range(centers.size()):
 		for j in range(i + 1, centers.size()):
@@ -824,7 +804,6 @@ static func _gen_soccer_ball_mat() -> StandardMaterial3D:
 						white_centers.append((centers[i] + centers[j] + centers[k]).normalized())
 
 	var idx: int = 0
-	var p_idx: int = 0
 	for y in range(h):
 		var v: float = (float(y) + 0.5) / float(h)
 		var theta: float = v * PI
@@ -838,7 +817,6 @@ static func _gen_soccer_ball_mat() -> StandardMaterial3D:
 			var best_d1: float = 9.0
 			var best_d2: float = 9.0
 			var is_black: bool = false
-
 			for c in centers:
 				var d: float = acos(clampf(dir.dot(c), -1.0, 1.0))
 				if d < best_d1:
@@ -856,137 +834,73 @@ static func _gen_soccer_ball_mat() -> StandardMaterial3D:
 				elif d < best_d2:
 					best_d2 = d
 
-			var seam_dist: float = best_d2 - best_d1
-			var seam: float = 1.0 - smoothstep(0.0, 0.036, seam_dist)
-			var pebble: float = (_hash2i(x, y, 313) - 0.5) * 0.08 + sin(float(x) * 1.4) * cos(float(y) * 1.4) * 0.025
-			var base_col: Color = Color("#181a1f") if is_black else Color("#f2f0e9")
-			if not is_black:
-				base_col = base_col.darkened(maxf(0.0, pebble * 0.6))
-			else:
-				base_col = base_col.lightened(maxf(0.0, pebble * 0.5))
-			# Dark recessed stitching groove
-			var col: Color = base_col.lerp(Color("#47443e"), seam * 0.85)
-			hbuf[p_idx] = clampf(0.75 - seam * 0.65 + pebble * 0.4, 0.0, 1.0)
-			rgh[p_idx] = int(clampf((0.36 + seam * 0.52) * 255.0, 0.0, 255.0))
+			var seam: float = 1.0 - smoothstep(0.0, 0.036, best_d2 - best_d1)
+			var base_col: Color = Color("#242830") if is_black else Color("#f4efe3")
+			var col: Color = base_col.lerp(Color("#544e44"), seam * 0.85)
 			alb[idx] = int(clampf(col.r * 255.0, 0.0, 255.0))
 			alb[idx + 1] = int(clampf(col.g * 255.0, 0.0, 255.0))
 			alb[idx + 2] = int(clampf(col.b * 255.0, 0.0, 255.0))
 			idx += 3
-			p_idx += 1
 
 	var a_img := Image.create_from_data(w, h, false, Image.FORMAT_RGB8, alb)
 	a_img.generate_mipmaps()
-	var r_img := Image.create_from_data(w, h, false, Image.FORMAT_L8, rgh)
-	r_img.generate_mipmaps()
-	var n_tex := _make_normal_from_height(hbuf, w, h, 2.8)
-	return _make_pbr_mat(
-		ImageTexture.create_from_image(a_img),
-		n_tex,
-		0.85,
-		1.0,
-		Vector3.ONE,
-		0.0,
-		ImageTexture.create_from_image(r_img)
-	)
+	return _make_painterly_mat(ImageTexture.create_from_image(a_img), Vector2.ONE, 0.25)
 
 
 static func _build_actor_materials() -> Dictionary:
 	var m: Dictionary = {}
 
-	# Skin tones
-	var s_light: Dictionary = _gen_skin_tex(Color("#eab890"), 11)
-	var s_med: Dictionary = _gen_skin_tex(Color("#e2ac80"), 12)
-	var s_tan: Dictionary = _gen_skin_tex(Color("#d49b72"), 13)
-	m["skin_light"] = _make_pbr_mat(s_light["albedo"], s_light["normal"], 0.66, 0.35)
-	m["skin_medium"] = _make_pbr_mat(s_med["albedo"], s_med["normal"], 0.68, 0.35)
-	m["skin_tan"] = _make_pbr_mat(s_tan["albedo"], s_tan["normal"], 0.70, 0.35)
+	# Soft warm skin tones (cool lavender-slate Ghibli shadows)
+	m["skin_light"] = _make_painterly_mat(_gen_skin_tex(Color("#f0c29e"), 11), Vector2.ONE, 0.22, Color(0.68, 0.62, 0.72))
+	m["skin_medium"] = _make_painterly_mat(_gen_skin_tex(Color("#e6b28a"), 12), Vector2.ONE, 0.22, Color(0.66, 0.60, 0.70))
+	m["skin_tan"] = _make_painterly_mat(_gen_skin_tex(Color("#d89f78"), 13), Vector2.ONE, 0.22, Color(0.62, 0.56, 0.66))
 
-	# Woven fabrics (boosted Bocil red shirt for crisp pop over sandy courtyard)
-	var t_red: Dictionary = _gen_weave_pair(Color("#e63529"), Color("#b32018"), 21, 4)
-	var t_blue: Dictionary = _gen_weave_pair(Color("#2a6ec4"), Color("#1b4a8c"), 22, 4)
-	var t_green: Dictionary = _gen_weave_pair(Color("#389648"), Color("#256931"), 23, 4)
-	var t_koko: Dictionary = _gen_weave_pair(Color("#f4f0e6"), Color("#d1c29b"), 24, 4, 3)
-	var t_collar: Dictionary = _gen_weave_pair(Color("#f7f4ec"), Color("#ded8cc"), 25, 3)
-	var t_denim: Dictionary = _gen_weave_pair(Color("#2557a6"), Color("#183c78"), 26, 4, 1)
-	var t_twill: Dictionary = _gen_weave_pair(Color("#2c384a"), Color("#1e2736"), 27, 4, 1)
-	var t_khaki: Dictionary = _gen_weave_pair(Color("#8c7758"), Color("#6b5a40"), 28, 4, 1)
-	var t_sarung: Dictionary = _gen_weave_pair(Color("#236b48"), Color("#d6b24c"), 29, 4, 2)
-	var t_cap: Dictionary = _gen_weave_pair(Color("#c94232"), Color("#8f2c20"), 30, 4)
-	var t_peci: Dictionary = _gen_weave_pair(Color("#19191e"), Color("#302d28"), 31, 3)
+	# Painterly fabrics — warm crimson-terracotta shirt + deep indigo shorts + explorer ochre pack!
+	m["shirt_red"] = _make_painterly_mat(_gen_weave_tex(Color("#dc4538"), Color("#a82c26"), 21, 4), Vector2(2, 2), 0.30, Color(0.50, 0.48, 0.66))
+	m["shirt_blue"] = _make_painterly_mat(_gen_weave_tex(Color("#3672bf"), Color("#224d8c"), 22, 4), Vector2(2, 2), 0.26)
+	m["shirt_green"] = _make_painterly_mat(_gen_weave_tex(Color("#479954"), Color("#2c6b3a"), 23, 4), Vector2(2, 2), 0.26)
+	m["koko_white"] = _make_painterly_mat(_gen_weave_tex(Color("#f4efe4"), Color("#cfbd95"), 24, 4, 3), Vector2.ONE, 0.24, Color(0.62, 0.68, 0.80))
+	m["collar"] = _make_painterly_mat(_gen_weave_tex(Color("#f7f2e6"), Color("#dbd3c3"), 25, 3), Vector2.ONE, 0.20, Color(0.64, 0.70, 0.82))
+	m["shorts_denim"] = _make_painterly_mat(_gen_weave_tex(Color("#2b4d82"), Color("#1b335a"), 26, 4, 1), Vector2(2, 2), 0.24, Color(0.45, 0.52, 0.68))
+	m["shorts_twill"] = _make_painterly_mat(_gen_weave_tex(Color("#303d52"), Color("#202938"), 27, 4, 1), Vector2(2, 2), 0.24)
+	m["shorts_khaki"] = _make_painterly_mat(_gen_weave_tex(Color("#947c5d"), Color("#705c44"), 28, 4, 1), Vector2(2, 2), 0.24)
+	m["sarung_plaid"] = _make_painterly_mat(_gen_weave_tex(Color("#297050"), Color("#dbb858"), 29, 4, 2), Vector2(2, 1.5), 0.22)
+	m["cap_red"] = _make_painterly_mat(_gen_weave_tex(Color("#cc4939"), Color("#943025"), 30, 4), Vector2.ONE, 0.26)
+	m["peci"] = _make_painterly_mat(_gen_weave_tex(Color("#222026"), Color("#38333a"), 31, 3), Vector2.ONE, 0.22)
 
-	m["shirt_red"] = _make_pbr_mat(t_red["albedo"], t_red["normal"], 0.78, 0.55, Vector3(2, 2, 1))
-	m["shirt_blue"] = _make_pbr_mat(t_blue["albedo"], t_blue["normal"], 0.78, 0.55, Vector3(2, 2, 1))
-	m["shirt_green"] = _make_pbr_mat(t_green["albedo"], t_green["normal"], 0.80, 0.55, Vector3(2, 2, 1))
-	m["koko_white"] = _make_pbr_mat(t_koko["albedo"], t_koko["normal"], 0.76, 0.50, Vector3(1, 1, 1))
-	m["collar"] = _make_pbr_mat(t_collar["albedo"], t_collar["normal"], 0.80, 0.40)
-	m["shorts_denim"] = _make_pbr_mat(t_denim["albedo"], t_denim["normal"], 0.84, 0.65, Vector3(2, 2, 1))
-	m["shorts_twill"] = _make_pbr_mat(t_twill["albedo"], t_twill["normal"], 0.82, 0.55, Vector3(2, 2, 1))
-	m["shorts_khaki"] = _make_pbr_mat(t_khaki["albedo"], t_khaki["normal"], 0.82, 0.55, Vector3(2, 2, 1))
-	m["sarung_plaid"] = _make_pbr_mat(t_sarung["albedo"], t_sarung["normal"], 0.82, 0.55, Vector3(2, 1.5, 1))
-	m["cap_red"] = _make_pbr_mat(t_cap["albedo"], t_cap["normal"], 0.80, 0.55)
-	m["peci"] = _make_pbr_mat(t_peci["albedo"], t_peci["normal"], 0.90, 0.45)
-
-	# Hair, backpack (bright golden-yellow for instant figure-ground readability), shoes
-	var hr: Dictionary = _gen_hair_tex()
-	var bg: Dictionary = _gen_canvas_bag_tex(Color("#ffca28"), Color("#d49611"))
-	var bg_d: Dictionary = _gen_canvas_bag_tex(Color("#dca116"), Color("#a67308"))
-	var sh_l: Dictionary = _gen_leather_tex(Color("#38261d"), 41)
-	var sh_sole: Dictionary = _gen_leather_tex(Color("#ece8dc"), 42)
-	m["hair"] = _make_pbr_mat(hr["albedo"], hr["normal"], 0.58, 0.72)
-	m["bag"] = _make_pbr_mat(bg["albedo"], bg["normal"], 0.76, 0.70)
-	m["bag_dark"] = _make_pbr_mat(bg_d["albedo"], bg_d["normal"], 0.80, 0.65)
-	m["shoe"] = _make_pbr_mat(sh_l["albedo"], sh_l["normal"], 0.62, 0.60)
-	m["sole"] = _make_pbr_mat(sh_sole["albedo"], sh_sole["normal"], 0.76, 0.45)
+	# Warm dark-brown hair, explorer ochre backpack, dark leather straps/shoes
+	var hair_tex: ImageTexture = _gen_hair_tex()
+	m["hair"] = _make_painterly_mat(hair_tex, Vector2.ONE, 0.34, Color(0.48, 0.44, 0.56))
+	m["bag"] = _make_painterly_mat(_gen_canvas_bag_tex(Color("#eba834"), Color("#b87a1c")), Vector2.ONE, 0.30, Color(0.58, 0.56, 0.68))
+	m["bag_dark"] = _make_painterly_mat(_gen_canvas_bag_tex(Color("#8c582b"), Color("#5e371a")), Vector2.ONE, 0.24, Color(0.48, 0.46, 0.58))
+	m["bedroll"] = _make_painterly_color(Color("#5b8266"), 0.22)
+	m["shoe"] = _make_painterly_mat(_gen_leather_tex(Color("#473026"), 41), Vector2.ONE, 0.20)
+	m["sole"] = _make_painterly_mat(_gen_leather_tex(Color("#efe8da"), 42), Vector2.ONE, 0.16)
 	m["sock"] = m["collar"]
 
 	# Face accents
-	m["eye"] = _make_mat(Color("#14100f"), 0.16)
-	m["sparkle"] = _make_mat(Color.WHITE, 0.1, Color.WHITE, 1.0)
-	m["blush"] = _make_mat(Color("#e07c74"), 0.85)
-	m["gold_trim"] = _make_mat(Color("#e0b84c"), 0.42)
-	m["beard"] = _make_pbr_mat(hr["albedo"], hr["normal"], 0.78, 0.85)
+	m["eye"] = _make_painterly_color(Color("#1d1616"), 0.08)
+	m["sparkle"] = _make_painterly_color(Color.WHITE, 0.0, Color.WHITE, 1.0)
+	m["blush"] = _make_painterly_color(Color("#e88c82"), 0.12)
+	m["gold_trim"] = _make_painterly_color(Color("#e6be57"), 0.32)
+	m["beard"] = _make_painterly_mat(hair_tex, Vector2.ONE, 0.18)
 
-	# Animals: chickens, tabby cat & goats (kambing)
-	var f_br: Dictionary = _gen_feather_tex(Color("#a85226"), Color("#7d3816"), Color("#d69158"), 51)
-	var f_wh: Dictionary = _gen_feather_tex(Color("#ece3d2"), Color("#cfc1a8"), Color("#a89173"), 52)
-	var f_dk: Dictionary = _gen_feather_tex(Color("#543622"), Color("#362013"), Color("#b86b35"), 53)
-	var cat_t: Dictionary = _gen_cat_tabby_tex()
-	var comb_t: Dictionary = _gen_leather_tex(Color("#d93228"), 61)
-	var beak_t: Dictionary = _gen_leather_tex(Color("#e8ad28"), 62)
-	var g_wh: Dictionary = _gen_leather_tex(Color("#f4efe4"), 71)
-	var g_cr: Dictionary = _gen_leather_tex(Color("#d9c7a8"), 72)
-	var g_br: Dictionary = _gen_leather_tex(Color("#7a5133"), 73)
-	var g_horn: Dictionary = _gen_leather_tex(Color("#b8a88d"), 74)
-	var g_hoof: Dictionary = _gen_leather_tex(Color("#2f2620"), 75)
+	# Animals (soft-matte painterly Ghibli shading!)
+	m["feather_brown"] = _make_painterly_mat(_gen_feather_tex(Color("#b05a2d"), Color("#853f1b"), Color("#deb078"), 51), Vector2(2, 2), 0.26)
+	m["feather_white"] = _make_painterly_mat(_gen_feather_tex(Color("#f2eadc"), Color("#d6c8b0"), Color("#b39b7d"), 52), Vector2(2, 2), 0.26, Color(0.64, 0.70, 0.80))
+	m["feather_dark"] = _make_painterly_mat(_gen_feather_tex(Color("#5e3d2a"), Color("#3e261b"), Color("#bd7340"), 53), Vector2(2, 2), 0.26)
+	m["cat_tabby"] = _make_painterly_mat(_gen_cat_tabby_tex(), Vector2.ONE, 0.28)
+	m["cat_cream"] = _make_painterly_color(Color("#faebd0"), 0.20, Color.BLACK, 0.0)
+	m["cat_pink"] = _make_painterly_color(Color("#e3a39b"), 0.15)
+	m["comb"] = _make_painterly_mat(_gen_leather_tex(Color("#d94036"), 61), Vector2.ONE, 0.24)
+	m["beak"] = _make_painterly_mat(_gen_leather_tex(Color("#eab334"), 62), Vector2.ONE, 0.20)
+	m["goat_white"] = _make_painterly_mat(_gen_leather_tex(Color("#f5efe3"), 71), Vector2(2, 2), 0.28, Color(0.64, 0.70, 0.80))
+	m["goat_cream_patch"] = _make_painterly_mat(_gen_leather_tex(Color("#dbc8a8"), 72), Vector2(2, 2), 0.24)
+	m["goat_brown"] = _make_painterly_mat(_gen_leather_tex(Color("#805638"), 73), Vector2(2, 2), 0.26)
+	m["goat_horn"] = _make_painterly_mat(_gen_leather_tex(Color("#baa98c"), 74), Vector2.ONE, 0.20)
+	m["goat_hoof"] = _make_painterly_mat(_gen_leather_tex(Color("#362b26"), 75), Vector2.ONE, 0.16)
 
-	m["feather_brown"] = _make_pbr_mat(f_br["albedo"], f_br["normal"], 0.86, 0.82, Vector3(2, 2, 1))
-	m["feather_white"] = _make_pbr_mat(f_wh["albedo"], f_wh["normal"], 0.86, 0.80, Vector3(2, 2, 1))
-	m["feather_dark"] = _make_pbr_mat(f_dk["albedo"], f_dk["normal"], 0.86, 0.82, Vector3(2, 2, 1))
-	m["cat_tabby"] = _make_pbr_mat(cat_t["albedo"], cat_t["normal"], 0.88, 0.78)
-	m["cat_cream"] = _make_mat(Color("#fae8c8"), 0.88)
-	m["cat_pink"] = _make_mat(Color("#e3a39b"), 0.85)
-	m["comb"] = _make_pbr_mat(comb_t["albedo"], comb_t["normal"], 0.62, 0.65)
-	m["beak"] = _make_pbr_mat(beak_t["albedo"], beak_t["normal"], 0.55, 0.45)
-	m["goat_white"] = _make_pbr_mat(g_wh["albedo"], g_wh["normal"], 0.90, 0.85, Vector3(2, 2, 1))
-	m["goat_cream_patch"] = _make_pbr_mat(g_cr["albedo"], g_cr["normal"], 0.90, 0.85, Vector3(2, 2, 1))
-	m["goat_brown"] = _make_pbr_mat(g_br["albedo"], g_br["normal"], 0.90, 0.85, Vector3(2, 2, 1))
-	m["goat_horn"] = _make_pbr_mat(g_horn["albedo"], g_horn["normal"], 0.62, 0.70)
-	m["goat_hoof"] = _make_pbr_mat(g_hoof["albedo"], g_hoof["normal"], 0.58, 0.50)
-
-	# Soccer ball
 	m["soccer_ball"] = _gen_soccer_ball_mat()
-
-	return m
-
-
-static func _make_mat(color: Color, rough: float = 0.78, emission: Color = Color.BLACK, emission_e: float = 0.0) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = color
-	m.roughness = rough
-	if emission_e > 0.0:
-		m.emission_enabled = true
-		m.emission = emission
-		m.emission_energy_multiplier = emission_e
 	return m
 
 
@@ -999,8 +913,9 @@ static func _make_blob_shadow_mat() -> StandardMaterial3D:
 			var dx: float = (float(x) + 0.5 - half) / half
 			var dy: float = (float(y) + 0.5 - half) / half
 			var d: float = sqrt(dx * dx + dy * dy)
-			var a: float = clampf((1.0 - smoothstep(0.15, 0.98, d)) * 0.44, 0.0, 0.44)
-			img.set_pixel(x, y, Color(0.05, 0.04, 0.02, a))
+			var a: float = clampf((1.0 - smoothstep(0.15, 0.98, d)) * 0.36, 0.0, 0.36)
+			# Soft cool blue-teal Ghibli shadow instead of harsh black
+			img.set_pixel(x, y, Color(0.14, 0.20, 0.26, a))
 	var tex := ImageTexture.create_from_image(img)
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = tex
@@ -1104,7 +1019,6 @@ static func _build_bocil(parent: Node3D, shadow_mat: StandardMaterial3D, mats: D
 	var bag_mat: Material = mats["bag"]
 	var bag_dark_mat: Material = mats["bag_dark"]
 
-	# Smooth articulated legs with rounded sneakers + rubber soles
 	var leg_l := Node3D.new()
 	leg_l.position = Vector3(-0.115, 0.44, 0.0)
 	body_pivot.add_child(leg_l)
@@ -1123,16 +1037,13 @@ static func _build_bocil(parent: Node3D, shadow_mat: StandardMaterial3D, mats: D
 	_add_capsule(leg_r, 0.058, 0.19, Vector3(0.0, -0.39, -0.032), shoe_mat, Vector3(1.05, 0.78, 1.0), Vector3(PI * 0.5, 0.0, 0.0))
 	_add_box(leg_r, Vector3(0.115, 0.028, 0.20), Vector3(0.0, -0.43, -0.032), sole_mat)
 
-	# Shorts hip rounded block
 	_add_capsule(body_pivot, 0.16, 0.40, Vector3(0.0, 0.47, 0.0), shorts_mat, Vector3(1.0, 1.0, 0.85), Vector3(0.0, 0.0, PI * 0.5))
 
-	# Smooth woven red t-shirt torso + rounded collar + subtle emblem pocket
 	_add_capsule(body_pivot, 0.185, 0.48, Vector3(0.0, 0.72, 0.0), shirt_mat, Vector3(1.16, 1.0, 0.84))
 	_add_cyl(body_pivot, 0.115, 0.145, 0.065, Vector3(0.0, 0.93, 0.0), collar_mat)
 	_add_box(body_pivot, Vector3(0.08, 0.075, 0.02), Vector3(0.10, 0.77, -0.155), collar_mat)
 	_add_box(body_pivot, Vector3(0.08, 0.018, 0.022), Vector3(0.10, 0.795, -0.158), mats["gold_trim"])
 
-	# Rounded arms with short sleeves & hands
 	var arm_l := Node3D.new()
 	arm_l.position = Vector3(-0.265, 0.86, 0.0)
 	body_pivot.add_child(arm_l)
@@ -1147,19 +1058,24 @@ static func _build_bocil(parent: Node3D, shadow_mat: StandardMaterial3D, mats: D
 	_add_capsule(arm_r, 0.048, 0.24, Vector3(0.0, -0.19, 0.0), skin_mat)
 	_add_sphere(arm_r, 0.056, Vector3(0.0, -0.32, 0.0), skin_mat)
 
-	# Rounded yellow canvas school backpack (+Z) with zipper pocket, handle & straps
+	# Explorer's Ghibli backpack (+Z — hero silhouette in third-person chase camera!)
 	var bag := Node3D.new()
 	bag.position = Vector3(0.0, 0.75, 0.16)
 	body_pivot.add_child(bag)
-	_add_capsule(bag, 0.12, 0.36, Vector3(0.0, -0.01, 0.05), bag_mat, Vector3(1.38, 1.0, 0.78))
-	_add_box(bag, Vector3(0.24, 0.145, 0.07), Vector3(0.0, -0.095, 0.135), bag_dark_mat)
-	_add_box(bag, Vector3(0.30, 0.07, 0.14), Vector3(0.0, 0.13, 0.05), bag_dark_mat)
-	_add_box(bag, Vector3(0.11, 0.055, 0.03), Vector3(0.0, 0.21, 0.03), bag_dark_mat)
-	# Shoulder straps curving over chest
+	_add_capsule(bag, 0.13, 0.38, Vector3(0.0, -0.01, 0.05), bag_mat, Vector3(1.40, 1.0, 0.82))
+	_add_box(bag, Vector3(0.25, 0.15, 0.075), Vector3(0.0, -0.095, 0.14), bag_dark_mat)
+	_add_box(bag, Vector3(0.32, 0.07, 0.15), Vector3(0.0, 0.13, 0.055), bag_dark_mat)
+	# Twin leather buckle straps + sage rolled picnic/adventure mat on top
+	_add_box(bag, Vector3(0.042, 0.24, 0.03), Vector3(-0.085, 0.02, 0.145), bag_dark_mat)
+	_add_box(bag, Vector3(0.042, 0.24, 0.03), Vector3(0.085, 0.02, 0.145), bag_dark_mat)
+	_add_box(bag, Vector3(0.05, 0.03, 0.038), Vector3(-0.085, -0.02, 0.152), mats["gold_trim"])
+	_add_box(bag, Vector3(0.05, 0.03, 0.038), Vector3(0.085, -0.02, 0.152), mats["gold_trim"])
+	_add_capsule(bag, 0.058, 0.34, Vector3(0.0, 0.20, 0.06), mats["bedroll"], Vector3.ONE, Vector3(0.0, 0.0, PI * 0.5))
+	# Front shoulder straps
 	_add_box(body_pivot, Vector3(0.055, 0.35, 0.035), Vector3(-0.125, 0.75, -0.145), bag_dark_mat, Vector3(0.10, 0.0, 0.0))
 	_add_box(body_pivot, Vector3(0.055, 0.35, 0.035), Vector3(0.125, 0.75, -0.145), bag_dark_mat, Vector3(0.10, 0.0, 0.0))
 
-	# Smooth chibi head (facing -Z) with sculpted nose, eyebrows & layered hair tufts
+	# Smooth chibi head (facing -Z) with sculpted nose, eyebrows & layered dark-brown hair
 	var head := Node3D.new()
 	head.position = Vector3(0.0, 1.18, 0.0)
 	body_pivot.add_child(head)
@@ -1167,14 +1083,14 @@ static func _build_bocil(parent: Node3D, shadow_mat: StandardMaterial3D, mats: D
 	_add_sphere(head, 0.055, Vector3(-0.26, -0.01, 0.01), skin_mat)
 	_add_sphere(head, 0.055, Vector3(0.26, -0.01, 0.01), skin_mat)
 	_add_sphere(head, 0.032, Vector3(0.0, -0.042, -0.258), skin_mat, Vector3(0.9, 0.75, 0.85))
-	# Hair dome + layered rounded bangs (poni)
 	_add_sphere(head, 0.270, Vector3(0.0, 0.058, 0.032), hair_mat, Vector3(1.06, 0.94, 1.03), 20, 14)
+	# Subtle cowlick/hair tuft visible from behind!
+	_add_sphere(head, 0.068, Vector3(0.04, 0.28, 0.08), hair_mat, Vector3(0.85, 1.25, 0.72))
 	_add_sphere(head, 0.115, Vector3(-0.12, 0.125, -0.20), hair_mat, Vector3(1.1, 0.72, 0.75))
 	_add_sphere(head, 0.120, Vector3(0.0, 0.135, -0.215), hair_mat, Vector3(1.05, 0.75, 0.72))
 	_add_sphere(head, 0.115, Vector3(0.125, 0.125, -0.195), hair_mat, Vector3(1.1, 0.72, 0.75))
 	_add_sphere(head, 0.075, Vector3(-0.215, 0.06, -0.12), hair_mat, Vector3(0.65, 1.15, 0.9))
 	_add_sphere(head, 0.075, Vector3(0.215, 0.06, -0.12), hair_mat, Vector3(0.65, 1.15, 0.9))
-	# Expressive eyes, dual sparkles, brows, cheeks & smile
 	_add_sphere(head, 0.039, Vector3(-0.095, -0.015, -0.236), eye_mat, Vector3(0.9, 1.15, 0.6))
 	_add_sphere(head, 0.039, Vector3(0.095, -0.015, -0.236), eye_mat, Vector3(0.9, 1.15, 0.6))
 	_add_sphere(head, 0.014, Vector3(-0.082, 0.004, -0.264), sparkle_mat)
@@ -1230,11 +1146,9 @@ static func _build_npc(
 	body_pivot.scale = Vector3(scale_h, scale_h, scale_h)
 
 	if is_ustadz:
-		# Plaid Indonesian sarung skirt with smooth taper
 		_add_cyl(body_pivot, 0.195, 0.245, 0.50, Vector3(0.0, 0.28, 0.0), bottom_mat)
 		_add_capsule(body_pivot, 0.048, 0.16, Vector3(-0.10, 0.04, -0.02), shoe_mat, Vector3(1.05, 0.65, 1.0), Vector3(PI * 0.5, 0.0, 0.0))
 		_add_capsule(body_pivot, 0.048, 0.16, Vector3(0.10, 0.04, -0.02), shoe_mat, Vector3(1.05, 0.65, 1.0), Vector3(PI * 0.5, 0.0, 0.0))
-		# Smooth white baju koko with collar rim
 		_add_capsule(body_pivot, 0.195, 0.54, Vector3(0.0, 0.72, 0.0), shirt_mat, Vector3(1.12, 1.0, 0.85))
 		_add_cyl(body_pivot, 0.115, 0.135, 0.06, Vector3(0.0, 0.94, 0.0), shirt_mat)
 	else:
@@ -1321,21 +1235,16 @@ static func _build_sleeping_cat(parent: Node3D, shadow_mat: StandardMaterial3D, 
 
 	var body := Node3D.new()
 	root.add_child(body)
-	# Sculpted curled tabby torso
 	_add_capsule(body, 0.165, 0.50, Vector3(0.0, 0.145, 0.0), tabby_mat, Vector3(1.0, 1.0, 0.95), Vector3(0.0, 0.15, PI * 0.5))
-	# Tucked cream paws
 	_add_sphere(body, 0.068, Vector3(0.24, 0.068, 0.18), cream_mat, Vector3(1.1, 0.72, 1.0))
 	_add_sphere(body, 0.062, Vector3(0.12, 0.065, 0.21), cream_mat, Vector3(1.1, 0.72, 1.0))
-	# Head curled peacefully
 	_add_sphere(body, 0.152, Vector3(0.24, 0.165, 0.09), tabby_mat, Vector3(1.05, 0.92, 0.98))
 	_add_sphere(body, 0.068, Vector3(0.32, 0.115, 0.155), cream_mat, Vector3(1.1, 0.68, 0.85))
 	_add_sphere(body, 0.022, Vector3(0.375, 0.128, 0.155), pink_mat)
-	# Outer & inner pointy ears
 	_add_cyl(body, 0.006, 0.048, 0.095, Vector3(0.22, 0.295, 0.005), tabby_mat)
 	_add_cyl(body, 0.006, 0.048, 0.095, Vector3(0.22, 0.295, 0.185), tabby_mat)
 	_add_cyl(body, 0.004, 0.028, 0.060, Vector3(0.24, 0.29, 0.01), pink_mat)
 	_add_cyl(body, 0.004, 0.028, 0.060, Vector3(0.24, 0.29, 0.18), pink_mat)
-	# Closed sleeping eye lines
 	_add_box(body, Vector3(0.016, 0.012, 0.052), Vector3(0.365, 0.182, 0.055), dark_mat)
 	_add_box(body, Vector3(0.016, 0.012, 0.052), Vector3(0.365, 0.182, 0.145), dark_mat)
 
@@ -1368,17 +1277,13 @@ static func _build_chicken(
 	var beak_mat: Material = mats["beak"]
 	var eye_mat: Material = mats["eye"]
 
-	# Thin yellow legs
 	_add_cyl(root, 0.014, 0.011, 0.19, Vector3(-0.055, 0.095, 0.0), beak_mat)
 	_add_cyl(root, 0.014, 0.011, 0.19, Vector3(0.055, 0.095, 0.0), beak_mat)
-	# Feathered plump oval body
 	_add_sphere(root, 0.165, Vector3(0.0, 0.27, 0.02), feather_mat, Vector3(0.88, 0.85, 1.22), 16, 12)
-	# Layered fan tail feathers (+Z back)
 	_add_sphere(root, 0.075, Vector3(0.0, 0.37, 0.20), feather_mat, Vector3(0.5, 1.35, 0.9))
 	_add_sphere(root, 0.06, Vector3(-0.045, 0.35, 0.21), feather_mat, Vector3(0.45, 1.15, 0.85))
 	_add_sphere(root, 0.06, Vector3(0.045, 0.35, 0.21), feather_mat, Vector3(0.45, 1.15, 0.85))
 
-	# Articulated side wings
 	var wing_l := Node3D.new()
 	wing_l.position = Vector3(-0.13, 0.30, 0.0)
 	root.add_child(wing_l)
@@ -1389,7 +1294,6 @@ static func _build_chicken(
 	root.add_child(wing_r)
 	_add_sphere(wing_r, 0.085, Vector3(0.025, -0.025, 0.03), feather_mat, Vector3(0.45, 0.88, 1.32))
 
-	# Head pivot (-Z forward) with textured comb, wattle & beak
 	var head := Node3D.new()
 	head.position = Vector3(0.0, 0.34, -0.13)
 	root.add_child(head)
@@ -1441,7 +1345,6 @@ static func _build_goat(
 	var eye_mat: Material = mats["eye"]
 	var nose_mat: Material = mats["cat_pink"]
 
-	# 4 slender legs with dark hooves
 	var leg_coords: Array[Vector3] = [
 		Vector3(-0.14, 0.22, -0.24),
 		Vector3(0.14, 0.22, -0.24),
@@ -1452,41 +1355,31 @@ static func _build_goat(
 		_add_capsule(root, 0.044, 0.36, lc, coat_mat)
 		_add_cyl(root, 0.044, 0.048, 0.065, Vector3(lc.x, 0.032, lc.z), hoof_mat)
 
-	# Body pivot for gentle breathing
 	var body := Node3D.new()
 	body.position = Vector3(0.0, 0.48, 0.0)
 	root.add_child(body)
 	_add_capsule(body, 0.21, 0.78, Vector3(0.0, 0.0, 0.0), coat_mat, Vector3(0.95, 0.96, 1.0), Vector3(PI * 0.5, 0.0, 0.0))
-	# Cute coat patch over saddle/back
 	_add_sphere(body, 0.215, Vector3(0.02, 0.04, 0.04), patch_mat, Vector3(0.96, 0.86, 1.15))
 
-	# Small upward-curling tail (+Z back)
 	var tail := Node3D.new()
 	tail.position = Vector3(0.0, 0.14, 0.39)
 	body.add_child(tail)
 	_add_capsule(tail, 0.032, 0.16, Vector3(0.0, 0.05, 0.05), patch_mat, Vector3.ONE, Vector3(-0.65, 0.0, 0.0))
 
-	# Articulated neck & head pivot (-Z forward)
 	var head := Node3D.new()
 	head.position = Vector3(0.0, 0.10, -0.34)
 	body.add_child(head)
-	# Neck
 	_add_capsule(head, 0.105, 0.32, Vector3(0.0, 0.14, -0.06), coat_mat, Vector3.ONE, Vector3(0.45, 0.0, 0.0))
-	# Cranium & muzzle
 	_add_sphere(head, 0.145, Vector3(0.0, 0.26, -0.15), coat_mat, Vector3(0.88, 0.92, 1.18))
 	_add_capsule(head, 0.075, 0.18, Vector3(0.0, 0.21, -0.26), patch_mat, Vector3(0.92, 0.82, 1.0), Vector3(PI * 0.48, 0.0, 0.0))
 	_add_sphere(head, 0.032, Vector3(0.0, 0.20, -0.34), nose_mat, Vector3(1.1, 0.72, 0.75))
-	# Cute chin beard tuft
 	_add_cyl(head, 0.036, 0.008, 0.11, Vector3(0.0, 0.11, -0.27), patch_mat)
-	# Eyes
 	_add_sphere(head, 0.022, Vector3(-0.095, 0.285, -0.20), eye_mat)
 	_add_sphere(head, 0.022, Vector3(0.095, 0.285, -0.20), eye_mat)
-	# Little curved horns
 	var hl: MeshInstance3D = _add_cyl(head, 0.008, 0.026, 0.15, Vector3(-0.055, 0.39, -0.11), horn_mat)
 	hl.rotation = Vector3(-0.55, 0.0, 0.18)
 	var hr: MeshInstance3D = _add_cyl(head, 0.008, 0.026, 0.15, Vector3(0.055, 0.39, -0.11), horn_mat)
 	hr.rotation = Vector3(-0.55, 0.0, -0.18)
-	# Floppy ears
 	var ear_l := Node3D.new()
 	ear_l.position = Vector3(-0.11, 0.30, -0.13)
 	head.add_child(ear_l)
@@ -1508,7 +1401,7 @@ static func _build_goat(
 	}
 
 
-static func _build_soccer_ball(parent: Node3D, shadow_mat: StandardMaterial3D, mat: StandardMaterial3D) -> Dictionary:
+static func _build_soccer_ball(parent: Node3D, shadow_mat: StandardMaterial3D, mat: Material) -> Dictionary:
 	var ball := MeshInstance3D.new()
 	ball.name = "SoccerBall"
 	var sm := SphereMesh.new()
@@ -1609,12 +1502,12 @@ static func _build_target_ring(parent: Node3D) -> MeshInstance3D:
 	torus.ring_segments = 8
 
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(1.0, 0.86, 0.34, 0.85)
+	mat.albedo_color = Color(1.0, 0.92, 0.55, 0.80)
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.emission_enabled = true
-	mat.emission = Color(1.0, 0.78, 0.25)
-	mat.emission_energy_multiplier = 1.6
+	mat.emission = Color(1.0, 0.86, 0.42)
+	mat.emission_energy_multiplier = 1.4
 
 	var mi := MeshInstance3D.new()
 	mi.name = "WalkTargetRing"

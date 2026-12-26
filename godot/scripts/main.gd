@@ -21,11 +21,11 @@ var _elapsed: float = 0.0
 var _speed_mul: float = 1.0
 var _hud_timer: float = 0.0
 
-# Camera rig (diagonal isometric diorama matching reference vibe)
-var _chase_mode: bool = false
-var _cam_yaw: float = 0.68
-var _cam_zoom: float = 1.05
-var _cam_focus: Vector3 = Vector3(-12.0, 2.0, -8.0)
+# Camera rig (default: low-horizon Ghibli 3P adventure view; toggleable to 2.5D diorama)
+var _chase_mode: bool = true
+var _cam_yaw: float = -0.18
+var _cam_zoom: float = 1.0
+var _cam_focus: Vector3 = Vector3(-18.0, 2.0, -6.5)
 
 # Player navigation
 var _player_pos: Vector3 = Vector3(-18.0, 2.0, -6.5)
@@ -95,19 +95,17 @@ func _ready() -> void:
 
 	# 7. Camera
 	_camera = Camera3D.new()
-	_camera.fov = 34.0
+	_camera.fov = 46.0
 	_camera.near = 0.4
-	_camera.far = 360.0
+	_camera.far = 420.0
 	add_child(_camera)
 	_camera.make_current()
-	_cam_focus = _player_pos + Vector3(0.0, 1.8, 0.0)
-	var init_dist: float = 42.0 * _cam_zoom
-	_camera.position = Vector3(
-		_cam_focus.x + sin(_cam_yaw) * init_dist,
-		maxf(_cam_focus.y + init_dist * 0.62, TerrainData.get_height(_cam_focus.x + sin(_cam_yaw) * init_dist, _cam_focus.z + cos(_cam_yaw) * init_dist) + 3.5),
-		_cam_focus.z + cos(_cam_yaw) * init_dist
-	)
-	_camera.look_at(_cam_focus, Vector3.UP)
+	_cam_focus = _player_pos + Vector3(0.0, 1.5, 0.0)
+	var init_dist: float = 9.5 * _cam_zoom
+	var ix_cam: float = _cam_focus.x + sin(_cam_yaw) * init_dist
+	var iz_cam: float = _cam_focus.z + cos(_cam_yaw) * init_dist
+	_camera.position = Vector3(ix_cam, maxf(_cam_focus.y + 1.8, TerrainData.get_height(ix_cam, iz_cam) + 2.0), iz_cam)
+	_camera.look_at(_cam_focus + Vector3(-sin(_cam_yaw) * 14.0, 1.2, -cos(_cam_yaw) * 14.0), Vector3.UP)
 
 	# 8. Procedural Audio
 	_audio = AudioSynth.new()
@@ -146,6 +144,7 @@ func _ready() -> void:
 	)
 
 	_ui.set_sound_state(bool(_state.get("sound_enabled", true)))
+	_ui.set_camera_mode_label(_chase_mode)
 	_ui.set_title_visible(true, ScheduleAndUI.has_save())
 
 	# Apply initial lighting state immediately
@@ -401,10 +400,10 @@ func _process(dt: float) -> void:
 
 	# Warm glowing streetlamps, porch bulbs, pos ronda lantern, windows!
 	for l in _lamp_lights:
-		l.light_color = Color(1.0, 0.68, 0.26)
-		l.omni_range = 19.0
-		l.omni_attenuation = 1.25
-		l.light_energy = lamp_power * 13.5
+		l.light_color = Color(1.0, 0.68, 0.28)
+		l.omni_range = 16.0
+		l.omni_attenuation = 1.35
+		l.light_energy = lamp_power * 5.2
 	for b in _lamp_bulbs:
 		if b.material_override is StandardMaterial3D:
 			var bm: StandardMaterial3D = b.material_override
@@ -499,19 +498,38 @@ func _process(dt: float) -> void:
 	if upd_amb.is_valid():
 		upd_amb.call(dt, _elapsed, min_now, night_factor)
 
-	# Smooth camera rig (2.5D Oblique Diorama vs Scenic Chase Camera)
-	var target_focus: Vector3 = _player_pos + Vector3(0.0, 1.8, 0.0) if _started else Vector3(-6.0 + sin(_elapsed * 0.14) * 14.0, 3.0, -4.0 + cos(_elapsed * 0.1) * 10.0)
+	# Smooth camera rig (Low-horizon Ghibli 3P Adventure View vs 2.5D Diorama)
+	var target_focus: Vector3 = _player_pos + Vector3(0.0, 1.5, 0.0)
+	if not _started:
+		# Scenic title framing: Bocil standing amid wildflowers looking across hero tree & rolling hills toward painted cumulus sky
+		target_focus = _player_pos + Vector3(0.0, 1.5, 0.0)
 	_cam_focus = _cam_focus.lerp(target_focus, minf(1.0, dt * 5.5))
 
-	var dist: float = (18.0 if _chase_mode else 48.0) * _cam_zoom
-	var pitch_h: float = dist * (0.46 if _chase_mode else 0.62)
-	var cam_pos := Vector3(
-		_cam_focus.x + sin(_cam_yaw) * dist,
-		maxf(_cam_focus.y + pitch_h, TerrainData.get_height(_cam_focus.x + sin(_cam_yaw) * dist, _cam_focus.z + cos(_cam_yaw) * dist) + 3.5),
-		_cam_focus.z + cos(_cam_yaw) * dist
-	)
-	_camera.position = _camera.position.lerp(cam_pos, minf(1.0, dt * 6.0))
-	_camera.look_at(_cam_focus, Vector3.UP)
+	if _chase_mode:
+		var dist3p: float = 9.5 * _cam_zoom
+		var cx: float = _cam_focus.x + sin(_cam_yaw) * dist3p
+		var cz: float = _cam_focus.z + cos(_cam_yaw) * dist3p
+		var cy: float = maxf(_cam_focus.y + 1.45 * _cam_zoom, TerrainData.get_height(cx, cz) + 1.75)
+		var lead_yaw: float = _cam_yaw if _started else (_cam_yaw + sin(_elapsed * 0.14) * 0.08)
+		var look_pt := Vector3(
+			_cam_focus.x - sin(lead_yaw) * 14.0,
+			_cam_focus.y + 1.15,
+			_cam_focus.z - cos(lead_yaw) * 14.0
+		)
+		_camera.fov = lerpf(_camera.fov, 46.0, minf(1.0, dt * 6.0))
+		_camera.position = _camera.position.lerp(Vector3(cx, cy, cz), minf(1.0, dt * 6.0))
+		_camera.look_at(look_pt, Vector3.UP)
+	else:
+		var dist: float = 48.0 * _cam_zoom
+		var pitch_h: float = dist * 0.62
+		var cam_pos := Vector3(
+			_cam_focus.x + sin(_cam_yaw) * dist,
+			maxf(_cam_focus.y + pitch_h, TerrainData.get_height(_cam_focus.x + sin(_cam_yaw) * dist, _cam_focus.z + cos(_cam_yaw) * dist) + 3.5),
+			_cam_focus.z + cos(_cam_yaw) * dist
+		)
+		_camera.fov = lerpf(_camera.fov, 34.0, minf(1.0, dt * 6.0))
+		_camera.position = _camera.position.lerp(cam_pos, minf(1.0, dt * 6.0))
+		_camera.look_at(_cam_focus, Vector3.UP)
 
 	# Throttled HUD & projected 3D labels
 	_hud_timer += dt
@@ -525,22 +543,28 @@ func _push_hud() -> void:
 	_state["player_z"] = _player_pos.z
 	_state["player_pos"] = {"x": _player_pos.x, "z": _player_pos.z}
 	var near: Dictionary = _find_nearest_location()
+	var near_id: String = str(near.get("id", ""))
 	var labels: Array[Dictionary] = []
 	var min_now: float = float(_state.get("minute", 390.0))
 	var is_sunday: bool = ((int(_state.get("day", 1)) - 1) % 7) == 6
+	var show_range: float = 28.0 if _chase_mode else 42.0
 	for loc in TerrainData.LOCATIONS:
-		var world_pt := Vector3(float(loc.x), TerrainData.get_walk_height(float(loc.x), float(loc.z)) + float(loc.label_y), float(loc.z))
+		var lx: float = float(loc.x)
+		var lz: float = float(loc.z)
+		var dist_p: float = Vector2(_player_pos.x - float(loc.ix), _player_pos.z - float(loc.iz)).length()
+		var world_pt := Vector3(lx, TerrainData.get_walk_height(lx, lz) + float(loc.label_y), lz)
 		var behind: bool = _camera.is_position_behind(world_pt)
 		var spos: Vector2 = _camera.unproject_position(world_pt)
 		var open: bool = (min_now >= float(loc.open_min) and min_now < float(loc.close_min)) or str(loc.id) == "rumah"
 		if str(loc.id) == "sekolah" and is_sunday:
 			open = false
+		var is_near_or_close: bool = (str(loc.id) == near_id) or (dist_p <= show_range)
 		labels.append({
 			"id": str(loc.id),
 			"name": str(loc.name),
 			"icon": str(loc.icon),
 			"screen_pos": spos,
-			"visible": not behind and not _ui.is_modal_open(),
+			"visible": (not behind) and (not _ui.is_modal_open()) and is_near_or_close,
 			"is_open": open,
 			"x": float(loc.ix),
 			"z": float(loc.iz),
